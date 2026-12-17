@@ -10,6 +10,7 @@ What's done is in [CHANGELOG.md](CHANGELOG.md). What's next, roughly in order:
 - [ ] Try more games with BOOT WITH ADDON (SRAM, FLASH 64K/128K, EEPROM 512): agent attaches, save copy size and content match `SAVER/*.sav`.
 - [ ] FLASH 128K saves: the Link can only read the bank the game selected; read both banks (switch bank through the agent, v4).
 - [ ] Print the case, measure the real cable, tune `RIB_P`, `HOLE`, `CH_W` in `case/build_case.py`; check Wi-Fi with the cable beside the antenna.
+- [x] microSD manager on the real card (17/12): 1140 games listed; replace save (old one kept as .sav.bak), rename (the save follows), delete.
 - [x] Discord and Google Drive logins end to end on the device (17/12: presence shown, a save copy sent to Drive).
 
 ## Software
