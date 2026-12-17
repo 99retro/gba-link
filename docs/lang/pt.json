@@ -11,6 +11,7 @@
  "lede": "GBA Link é um ESP32-S3 ligado por quatro fios na porta link, mais um kernel modificado para o EZ-Flash Omega Definitive Edition. Enquanto você joga, ele lê a memória do jogo pela porta link: confere o RetroAchievements, guarda cópias dos seus saves, faz backup deles no Google Drive e conta pro Discord o que você está jogando. Nenhum jogo do cartão SD é alterado.",
  "hero_install": "Instalar o firmware",
  "hero_git": "GitHub",
+ "hero_roms": "Gerenciar o microSD",
  "hero_release": "Última versão",
  "demo_presence": "Explorando a Hyrule Town",
  "demo_unlock": "Conquista desbloqueada",

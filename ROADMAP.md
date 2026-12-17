@@ -13,7 +13,8 @@ What's done is in [CHANGELOG.md](CHANGELOG.md). What's next, roughly in order:
 - [ ] A message on the GBA's screen when an achievement unlocks (agent v3 writes into VRAM/OAM, or a tiny overlay the kernel adds).
 - [ ] Hardcore mode: needs reading every frame (agent pushes a snapshot each VBlank).
 - [ ] GBA Link's own Discord application and Google app name (it shares SAROO Link's today).
-- [ ] ROM management on the microSD from the site (File System Access API): copy, rename, delete, see which games have achievements.
+- [x] ROM management on the microSD from the site (0.2.1).
+- [ ] In the manager: which games have achievements (RetroAchievements hash list), free space, cover art.
 - [ ] Game covers in the library (RetroAchievements boxart).
 - [ ] More languages (es, de, fr, ja).
 - [ ] Kernel releases on 99retro/omega-de-kernel itself, and the agent's mGBA test in CI.

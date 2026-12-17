@@ -93,7 +93,10 @@ static void copy_once() {
     show(busy, "");
     if (!n) return show(problem, "this game has no save yet");
     String sum = md5_of(data.data(), n), last = newest(key);
-    if (last.length() && md5_of_file(last) == sum) return show(problem, "");
+    if (last.length() && md5_of_file(last) == sum) {
+        logf("saves: %s unchanged since the last copy", key.c_str());
+        return show(problem, "");
+    }
     time_t now = time(nullptr);
     char name[48];
     snprintf(name, sizeof name, "/saves/%s/%010lu.sav", key.c_str(), (unsigned long)(now > 1700000000 ? now : millis() / 1000));

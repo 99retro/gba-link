@@ -33,6 +33,7 @@
 - **Google Drive**: every new copy also goes to a folder "GBA Link" in your Drive.
 - **Discord**: your profile shows the game and what you are doing in it, with no computer on.
 - **Library**: pick the microSD card on the page; ROMs are hashed in your browser, nothing is uploaded. The Link learns each game's MD5, save type and name.
+- **microSD manager** on the [site](https://99retro.github.io/gba-link/roms.html): games with their save type and save, add/rename/delete, back up and replace saves, all in the browser.
 - **Play history** and favourites, **Home Assistant** through MQTT discovery.
 - **Updates** from GitHub releases with one click (or by themselves, never while a game runs).
 - **Experimental** (kernel agent v3): restart the game, go back to the EZ-Flash menu, or put a save copy back into the cartridge from the page.

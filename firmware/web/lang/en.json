@@ -35,6 +35,7 @@
 "lib-text": "The games the Link knows. Put the EZ-Flash's microSD card in your computer and read it here: every .gba gets its MD5 (for RetroAchievements), its save type and its name. The files are read in this browser; nothing but those few words is sent to the Link.",
 "lib-read": "Read the card",
 "lib-files": "Pick ROM files",
+"lib-manage": "Manage the microSD",
 "lib-known": "Known games",
 "lib-note": "Time played counts while the game's agent answers on the cable. ★ marks a favourite.",
 "lib-done": "%s of %s games kept in the Link",

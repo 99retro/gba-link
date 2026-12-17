@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 — 2026-12-17
+
+- **microSD manager** on the site (https://99retro.github.io/gba-link/roms.html): open the EZ-Flash's card in Chrome or Edge and see every game with its save type and its save; add, rename (the save follows) and delete games; download, replace (the old one is kept as `.sav.bak`) and back up every save at once. Nothing leaves the computer. The Link's Library has a button to it.
+- The log says when a save copy was made and nothing had changed since the last one (the Home Assistant button now always leaves a trace).
+
 ## 0.2.0 — 2026-12-17
 
 - **Library**: pick the EZ-Flash's microSD (or a ROM folder) on the Link's page; every `.gba` is hashed in the browser (nothing is uploaded) and the Link learns its MD5, save type and name. RetroAchievements uses the exact ROM.
