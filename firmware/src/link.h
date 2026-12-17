@@ -11,6 +11,8 @@ void link_begin();
 // The agent answers with its magic. False when no patched game is running (or
 // the game owns the port).
 bool link_hello();
+// One STATUS word, nothing asked of the answer: wakes the agent (it draws the notice again at each word, v6).
+bool link_ping();
 // The agent's protocol from the last hello: 2 reads only, 3 also writes and
 // resets; 0 when none answered.
 int link_version();

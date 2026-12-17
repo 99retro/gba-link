@@ -99,6 +99,8 @@ bool link_hello() {
 
 int link_version() { return version; }
 
+bool link_ping() { return version && xfer(STATUS_MAGIC) >= 0; }
+
 // One run: every READ served, by the agent's count. That does not prove the
 // words arrived intact (see link_run).
 static bool run_once(int page, const uint16_t *offsets, int n, uint16_t *out) {

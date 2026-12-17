@@ -443,14 +443,17 @@ static bool notice_io(uint32_t address, uint8_t *data, int len, bool write) {
     return true;
 }
 
-// Keeps the link busy for ms: the agent draws the box again at each word (agent v6).
+// Keeps the link busy for ms: the agent draws the box again at each word (agent v6), so a word
+// every ~0.5 ms (a few lines of the screen) lets no game update keep the box away for long. The
+// link is held throughout; a yield every 10 ms keeps the watchdog and Wi-Fi fed.
 static void notice_ping(uint32_t ms) {
-    for (uint32_t t0 = millis(); millis() - t0 < ms;) {
-        xSemaphoreTake(link_lock, portMAX_DELAY);
-        link_hello();
-        xSemaphoreGive(link_lock);
-        delay(1);
+    xSemaphoreTake(link_lock, portMAX_DELAY);
+    link_hello();
+    for (uint32_t t0 = millis(), y = t0; millis() - t0 < ms;) {
+        link_ping();
+        if (millis() - y >= 10) y = millis(), vTaskDelay(1);
     }
+    xSemaphoreGive(link_lock);
 }
 
 // The box at the top of the GBA's screen (agent v6), staged at the end of EWRAM. Only if the game
@@ -533,20 +536,16 @@ static bool notice_show(const String &l1, const String &l2, const uint8_t *badge
     bool ok = notice_io(NOTICE_STAGE, stage, NOTICE_FLAG - NOTICE_STAGE, true) &&
               notice_io(NOTICE_FLAG, (uint8_t *)magic, 4, true);
     if (ok) notice_ping(4000);
-    // Out: the box slides up off the screen and its sprites are hidden, so that putting the game's
-    // tiles back (seconds over the link) never shows half a box.
-    for (int y = 0; ok && y >= -20; y -= 4) {
-        for (int k = 0; k < 4; k++) oam[k * 4] = (oam[k * 4] & 0xFF00) | (y & 0xFF);
-        if (y == -20)
-            for (int k = 0; k < 4; k++) oam[k * 4] = 0x0200;  // hidden
-        notice_io(NOTICE_OAM, (uint8_t *)oam, 32, true);
-        notice_ping(40);
-    }
-    // Back: the game's own tiles, palette and OAM through the stage for a moment, then all zero.
+    // Out in one step: the flag's first byte is one word on the link, so the agent stops at once and
+    // the game's next OAM update takes the box away whole (moving the four sprites byte by byte
+    // showed them torn for a frame). Then the game's tiles, palette and OAM go back through the
+    // stage, the flag's byte last, for a moment; then all zero.
+    static const uint8_t stop = 0;
+    notice_io(NOTICE_FLAG, (uint8_t *)&stop, 1, true);
     memcpy(stage, old, 1024);
     memcpy(stage + (NOTICE_PAL - NOTICE_STAGE), old_pal, 32);
     bool back = notice_io(NOTICE_STAGE, stage, NOTICE_OAM - NOTICE_STAGE, true) &&
-                notice_io(NOTICE_OAM, old_oam, 32, true);
+                notice_io(NOTICE_OAM, old_oam, 32, true) && notice_io(NOTICE_FLAG, (uint8_t *)magic, 1, true);
     notice_ping(200);
     memset(stage, 0, sizeof stage);
     back = notice_io(NOTICE_FLAG, stage, 4, true) && notice_io(NOTICE_STAGE, stage, sizeof stage, true) && back;
