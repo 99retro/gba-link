@@ -36,7 +36,7 @@
 - **microSD manager** on the [site](https://99retro.github.io/gba-link/roms.html): games with their save type and save, add/rename/delete, back up and replace saves, all in the browser.
 - **Play history** and favourites, **Home Assistant** through MQTT discovery.
 - **Updates** from GitHub releases with one click (or by themselves, never while a game runs).
-- **Experimental** (kernel agent v3): restart the game, go back to the EZ-Flash menu, or put a save copy back into the cartridge from the page.
+- **Experimental** (kernel agent v3/v4): restart the game, go back to the EZ-Flash menu (checked on the cartridge with v3); put a save copy back into the cartridge (v4 only).
 
 ## How it works
 
@@ -81,7 +81,9 @@ Wire colours differ between cables: find each pin with a multimeter before you s
 | File | Agent | Status |
 |---|---|---|
 | `gba-link-kernel-1.03.bin` | v2: reads memory | tested on the cartridge |
-| `gba-link-kernel-1.03-v3-experimental.bin` | v3: also writes memory and resets the game | tested in mGBA only |
+| `gba-link-kernel-1.03-v4-experimental.bin` | v4: also writes memory and resets the game | resets checked on the cartridge with v3; v4 writes tested in mGBA only |
+
+Why v4: on the cartridge, with *Castlevania: Aria of Sorrow* (a game that holds the link interrupt back), a v3 byte served late landed one place off, sometimes in a run already checked, and the game stopped answering. In v4 each byte names the low 4 bits of its address and the agent refuses it when they don't match. The Link refuses to put a save back with v3.
 
 Both are built in CI from fixed commits of the fork (`tools/build_kernel.sh`), bit for bit the same as the files that were tested.
 

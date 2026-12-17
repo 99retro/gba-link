@@ -9,6 +9,7 @@ static const uint32_t BAUD = 115200;
 
 #define MAGIC_V2 0x4C02
 #define MAGIC_V3 0x4C03
+#define MAGIC_V4 0x4C04
 #define READ(offset) (((offset) >> 1) & 0x7FFF)
 #define SETPAGE(page) (0x8000 | (page))
 #define STATUS_MAGIC 0xC000
@@ -18,7 +19,7 @@ static const uint32_t BAUD = 115200;
 #define ADDR_HI(o) (0xA000 | ((o) >> 8))
 #define ADDR_LO(o) (0xA100 | ((o) & 0xFF))
 #define ARM 0xA200
-#define DATA(b) (0xA300 | (b))
+#define DATA(o, b) (0xB000 | ((o) & 0xF) << 8 | (b))  // v4: the agent refuses it unless o matches its offset
 #define RESET_ARM 0xA500
 #define RESET_GAME 0xA600
 #define RESET_MENU 0xA601
@@ -90,7 +91,7 @@ bool link_hello() {
     if (!idle()) return false;
     xfer(STATUS_MAGIC);
     int magic = xfer(STATUS_MAGIC);
-    version = magic == MAGIC_V3 ? 3 : magic == MAGIC_V2 ? 2 : 0;
+    version = magic == MAGIC_V4 ? 4 : magic == MAGIC_V3 ? 3 : magic == MAGIC_V2 ? 2 : 0;
     return version != 0;
 }
 
@@ -187,7 +188,7 @@ static bool write_once(int page, uint16_t offset, const uint8_t *data, int n) {
         return false;
     }
     bool ok = true;
-    for (int i = 0; i < n; i++) ok &= xfer(DATA(data[i])) == (uint16_t)(offset + i);  // ARM's answer, then each DATA's
+    for (int i = 0; i < n; i++) ok &= xfer(DATA(offset + i, data[i])) == (uint16_t)(offset + i);  // ARM's answer, then each DATA's
     ok &= xfer(STATUS_MAGIC) == (uint16_t)(offset + n);
     return ok;
 }
@@ -197,7 +198,7 @@ String link_write_trace(uint32_t address, uint8_t b) {
     int page = link_page(address);
     uint16_t offset = address & 0xFFFF;
     if (page < 0 || page > 5 || !idle()) return "refused";
-    uint16_t sent[] = {(uint16_t)SETPAGE(page), (uint16_t)ADDR_HI(offset), (uint16_t)ADDR_LO(offset), ARM, (uint16_t)DATA(b), STATUS_MAGIC, STATUS_MAGIC};
+    uint16_t sent[] = {(uint16_t)SETPAGE(page), (uint16_t)ADDR_HI(offset), (uint16_t)ADDR_LO(offset), ARM, (uint16_t)DATA(offset, b), STATUS_MAGIC, STATUS_MAGIC};
     String out;
     for (uint16_t w : sent) {
         char t[16];
@@ -208,7 +209,7 @@ String link_write_trace(uint32_t address, uint8_t b) {
 }
 
 bool link_write(uint32_t address, const uint8_t *data, int len) {
-    if (version < 3) return false;
+    if (version < 4) return false;  // v3 put a byte served late one place off (Castlevania, 17/12)
     while (len > 0) {
         int page = link_page(address);
         if (page < 0 || page > 5) return false;  // the agent refuses ROM and I/O

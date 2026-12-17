@@ -221,7 +221,7 @@ pre.log{white-space:pre-wrap;word-break:break-word;font-size:16px;max-height:420
   <div class="panel">
     <h2 data-t="gba-title">The GBA</h2>
     <div class="row"><button id="gba-game" data-t="gba-game">Restart the game</button><button class="b" id="gba-menu" data-t="gba-menu">Back to the EZ-Flash menu</button><span id="gba-state" class="muted"></span></div>
-    <p class="note" data-t="gba-note">Needs the link agent v3 in the EZ-Flash kernel (the GBA Link kernel from 0.2.0 on). Games are started with "BOOT WITH ADDON" for the agent to be there.</p>
+    <p class="note" data-t="gba-note">Needs the link agent v3 in the EZ-Flash kernel (the GBA Link kernel from 0.2.0 on). Games are started with "BOOT WITH ADDON" for the agent to be there. Putting a save copy back into the cartridge needs agent v4.</p>
   </div>
   <div class="panel">
     <h2 data-t="fw-title">Firmware</h2>
@@ -375,7 +375,7 @@ function renderSaves(){
     g.copies.map((c,i)=>{const p=encodeURIComponent(c.path),eeprom=/EEPROM/.test(g.save)||(!g.save&&c.size<=8192);
       return'<div class="item"><div class="grow"><div class="t">'+when(c.time)+(i==0?' <span class="tag y">'+esc(T("newest"))+"</span>":"")+'</div><div class="small muted">'+c.size+" bytes</div></div>"+
       '<a class="btn mini" href="/api/saves/file?path='+p+'">'+esc(T("for-card"))+"</a>"+(eeprom?'<a class="btn b mini" href="/api/saves/file?fmt=emu&path='+p+'">'+esc(T("for-emu"))+"</a>":"")+
-      ((S.ra||{}).agent>=3&&g.key==(S.ra||{}).key?'<button class="b mini" data-restore="'+esc(c.path)+'">'+esc(T("restore"))+"</button>":"")+
+      ((S.ra||{}).agent>=4&&g.key==(S.ra||{}).key?'<button class="b mini" data-restore="'+esc(c.path)+'">'+esc(T("restore"))+"</button>":"")+
       '<button class="x mini" data-sdel="'+esc(c.path)+'">✕</button></div>'}).join("")+"</div>").join(""):'<p class="muted">'+esc(T("sv-none"))+"</p>";
   const d=DR,box=$("dr-box");let h="";
   if(d.state=="on"){h='<div class="row"><span class="grow">'+esc(F("dr-on",d.account||"?"))+(d.busy?" · "+esc(T("dr-"+d.busy)):"")+(d.queued?" · "+esc(F("dr-queued",d.queued)):"")+'</span><button class="b" data-dr="sync">'+esc(T("dr-sync"))+'</button><button class="x" data-dr="disconnect">'+esc(T("disconnect"))+"</button></div>";

@@ -97,7 +97,7 @@
 "gba-title": "O GBA",
 "gba-game": "Reiniciar o jogo",
 "gba-menu": "Voltar ao menu do EZ-Flash",
-"gba-note": "Precisa do agente v3 no kernel do EZ-Flash (o kernel do GBA Link a partir da 0.2.0). Os jogos precisam ser abertos com \"BOOT WITH ADDON\" para o agente estar lá.",
+"gba-note": "Precisa do agente v3 no kernel do EZ-Flash (o kernel do GBA Link a partir da 0.2.0). Os jogos precisam ser abertos com \"BOOT WITH ADDON\" para o agente estar lá. Pôr uma cópia do save de volta no cartucho precisa do agente v4.",
 "gba-v2": "o agente deste jogo é v2: só lê",
 "gba-game-q": "Reiniciar o jogo? O que não foi salvo se perde.",
 "gba-menu-q": "Sair do jogo para o menu do EZ-Flash? O que não foi salvo se perde.",

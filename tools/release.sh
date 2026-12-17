@@ -6,7 +6,7 @@ set -e
 root=$(cd "$(dirname "$0")/.." && pwd)
 what=${1:-all}
 KERNEL=0665a98      # agent v2: reads only. The one tested on the cartridge.
-KERNEL_V3=5e3b422   # agent v3: also writes and resets. Emulator-tested only.
+KERNEL_V4=1a15828   # agent v4: also writes (each byte checked against its offset) and resets.
 
 if [ "$what" = all ] || [ "$what" = firmware ]; then
     (cd "$root/firmware" && "${PIO:-pio}" run -e link)
@@ -39,9 +39,9 @@ fi
 if [ "$what" = all ] || [ "$what" = kernel ]; then
     mkdir -p "$root/kernel"
     "$root/tools/build_kernel.sh" $KERNEL "$root/kernel/ezkernelnew-link-1.03.bin"
-    "$root/tools/build_kernel.sh" $KERNEL_V3 "$root/kernel/ezkernelnew-link-1.03-v3.bin"
+    "$root/tools/build_kernel.sh" $KERNEL_V4 "$root/kernel/ezkernelnew-link-1.03-v4.bin"
     # the same bytes as the files tested (on the cartridge / in mGBA)
     (cd "$root/kernel" && printf '%s\n' \
         "cb2000848cb493c2d8a9a5d1ba31c46e61b4f6d7  ezkernelnew-link-1.03.bin" \
-        "a9583b0de9f8f4dae4cb70ee8730f7e3d375f124  ezkernelnew-link-1.03-v3.bin" | shasum -c -)
+        "cf2096c8a20d58f9e830302cec4a5a9747170a33  ezkernelnew-link-1.03-v4.bin" | shasum -c -)
 fi

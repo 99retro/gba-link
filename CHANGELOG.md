@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3 — 2026-12-17
+
+- **Kernel agent v4** (`gba-link-kernel-1.03-v4-experimental.bin`, replaces v3): each byte written names the low 4 bits of its address and the agent refuses it when they don't match its own. With v3 a byte served late could land one place off (seen on the cartridge with *Castlevania: Aria of Sorrow*).
+- Putting a save back into the cartridge needs agent v4; afterwards the Link reads the whole save back and fixes any byte that differs (up to four passes) before it reports success.
+- `/api/diag/write`: one byte written with every answer on the cable shown, for diagnosis.
+
 ## 0.2.2 — 2026-12-17
 
 - When Google Drive gets linked, the newest copy of every game the Link already kept goes up too, not only the copies made afterwards.

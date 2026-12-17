@@ -298,7 +298,7 @@ static void routes() {
     // A copy of a save back into the cartridge's save RAM (v3 agents), then back to the EZ-Flash menu: the kernel
     // copies that RAM into the card's SAVER file when it starts. Body (text/plain): the .sav file in hex.
     web.on("/api/saves/restore", HTTP_POST, [] {
-        if (gba_agent() < 3) return web.send(409, "application/json", "{\"ok\":false,\"why\":\"agent\"}");
+        if (gba_agent() < 4) return web.send(409, "application/json", "{\"ok\":false,\"why\":\"agent\"}");
         String hex = web.arg("plain");
         std::vector<uint8_t> data(hex.length() / 2);
         for (size_t i = 0; i < data.size(); i++) data[i] = strtoul(hex.substring(i * 2, i * 2 + 2).c_str(), nullptr, 16);

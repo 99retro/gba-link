@@ -603,14 +603,31 @@ int gba_agent() { return link_version(); }
 
 bool gba_write(uint32_t address, const uint8_t *data, int len) {
     if (!link_lock) return false;
-    bool ok = true;
-    for (int at = 0; ok && at < len; at += 256) {  // the link held a piece at a time: RetroAchievements reads in between
+    for (int at = 0; at < len; at += 256) {  // the link held a piece at a time: RetroAchievements reads in between
         xSemaphoreTake(link_lock, portMAX_DELAY);
-        ok = link_hello() && link_write(address + at, data + at, min(256, len - at));
+        if (link_hello()) link_write(address + at, data + at, min(256, len - at));
         xSemaphoreGive(link_lock);
         delay(2);
     }
-    return ok;
+    // A write the agent served late lands one answer behind, sometimes in a run already checked (seen with
+    // Castlevania: bytes 0-15 zeroed by the run after them). So read it all back and put right byte by byte.
+    for (int pass = 0; pass < 4; pass++) {
+        int wrong = 0;
+        for (int at = 0; at < len; at += 256) {
+            int n = min(256, len - at);
+            uint8_t back[256];
+            xSemaphoreTake(link_lock, portMAX_DELAY);
+            if (!link_hello() || !link_read(address + at, back, n)) wrong += n;
+            else
+                for (int i = 0; i < n; i++)
+                    if (back[i] != data[at + i]) wrong++, link_write(address + at + i, data + at + i, 1);
+            xSemaphoreGive(link_lock);
+            delay(2);
+        }
+        logf("gba: write check %d, %d bytes put right", pass + 1, wrong);
+        if (!wrong) return true;
+    }
+    return false;
 }
 
 String gba_write_trace(uint32_t address, uint8_t b) {

@@ -97,7 +97,7 @@
 "gba-title": "The GBA",
 "gba-game": "Restart the game",
 "gba-menu": "Back to the EZ-Flash menu",
-"gba-note": "Needs the link agent v3 in the EZ-Flash kernel (the GBA Link kernel from 0.2.0 on). Games are started with \"BOOT WITH ADDON\" for the agent to be there.",
+"gba-note": "Needs the link agent v3 in the EZ-Flash kernel (the GBA Link kernel from 0.2.0 on). Games are started with \"BOOT WITH ADDON\" for the agent to be there. Putting a save copy back into the cartridge needs agent v4.",
 "gba-v2": "this game's agent is v2: it only reads",
 "gba-game-q": "Restart the game? What was not saved is lost.",
 "gba-menu-q": "Leave the game for the EZ-Flash menu? What was not saved is lost.",
