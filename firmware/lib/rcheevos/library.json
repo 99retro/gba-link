@@ -1,0 +1,19 @@
+{
+  "name": "rcheevos",
+  "version": "0.0.0",
+  "build": {
+    "srcFilter": [
+      "+<client/*.c>",
+      "-<client/rc_client_raintegration.c>",
+      "+<runtime/*.c>",
+      "+<api/*.c>",
+      "+<util/*.c>"
+    ],
+    "flags": [
+      "-DRC_DISABLE_LUA",
+      "-DRC_NO_THREADS",
+      "-w",
+      "-Wno-error=incompatible-pointer-types"
+    ]
+  }
+}

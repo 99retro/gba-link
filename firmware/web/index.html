@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GBA Link</title>
+<style>
+:root{color-scheme:dark;--bg:#1b1230;--card:#2a1d4a;--line:#4b3a7a;--ink:#efe9ff;--dim:#a99bd0;--ok:#7be08a;--warn:#ffd166;--accent:#b79cff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 ui-monospace,Menlo,Consolas,monospace}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:8px 0 2px;letter-spacing:1px}
+h2{font-size:14px;margin:0 0 8px;color:var(--accent);text-transform:uppercase;letter-spacing:1px}
+section{background:var(--card);border:2px solid var(--line);padding:12px;margin:12px 0}
+p{margin:6px 0}.dim{color:var(--dim)}.ok{color:var(--ok)}.warn{color:var(--warn)}
+input,button{font:inherit;padding:8px;border:2px solid var(--line);background:#150d26;color:var(--ink);width:100%;margin:4px 0}
+button{background:var(--accent);color:#1b1230;font-weight:bold;cursor:pointer}
+pre{white-space:pre-wrap;word-break:break-word;font-size:12px;color:var(--dim);max-height:240px;overflow:auto;margin:0}
+[hidden]{display:none}
+</style>
+<main>
+<h1>GBA LINK</h1>
+<p class="dim" id="version"></p>
+
+<section id="wifi" hidden>
+<h2>Wi-Fi</h2>
+<p>Informe a rede da sua casa. O Link reinicia e entra nela.</p>
+<form id="wifi-form"><input name="ssid" placeholder="Nome da rede" required><input name="password" type="password" placeholder="Senha"><button>Salvar</button></form>
+</section>
+
+<section>
+<h2>Jogo</h2>
+<p id="status"></p>
+<p id="game"></p>
+<p id="progress" class="ok"></p>
+<p id="unlock" class="warn"></p>
+<div id="hash" hidden>
+<p class="warn">Para reconhecer este jogo, escolha o arquivo da ROM no seu computador (o mesmo que está no cartão). Ele não é enviado: só a impressão digital (MD5) vai para o Link, uma vez por jogo.</p>
+<input type="file" id="rom" accept=".gba,.agb,.bin">
+</div>
+</section>
+
+<section>
+<h2>RetroAchievements</h2>
+<p id="user"></p>
+<form id="login" hidden><input name="user" placeholder="Usuário" autocomplete="username" required><input name="password" type="password" placeholder="Senha" autocomplete="current-password" required><button>Entrar</button></form>
+<button id="logout" hidden>Sair</button>
+</section>
+
+<section>
+<h2>Link</h2>
+<p id="link" class="dim"></p>
+<pre id="log"></pre>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const post=(url,data)=>fetch(url,{method:'POST',body:new URLSearchParams(data)});
+function md5(buf){const b=new Uint8Array(buf),n=b.length,K=[],S=[7,12,17,22,5,9,14,20,4,11,16,23,6,10,15,21];
+for(let i=0;i<64;i++)K[i]=Math.floor(Math.abs(Math.sin(i+1))*4294967296)>>>0;
+const len=((n+8>>>6)+1)*64,m=new Uint8Array(len);m.set(b);m[n]=0x80;
+const dv=new DataView(m.buffer);dv.setUint32(len-8,(n*8)>>>0,true);dv.setUint32(len-4,Math.floor(n/536870912),true);
+let a0=0x67452301,b0=0xefcdab89,c0=0x98badcfe,d0=0x10325476;
+for(let o=0;o<len;o+=64){let A=a0,B=b0,C=c0,D=d0;
+for(let i=0;i<64;i++){let F,g;
+if(i<16){F=(B&C)|(~B&D);g=i}else if(i<32){F=(D&B)|(~D&C);g=(5*i+1)%16}else if(i<48){F=B^C^D;g=(3*i+5)%16}else{F=C^(B|~D);g=(7*i)%16}
+F=(F+A+K[i]+dv.getUint32(o+g*4,true))>>>0;A=D;D=C;C=B;const s=S[(i>>4)*4+i%4];B=(B+((F<<s)|(F>>>(32-s))))>>>0}
+a0=(a0+A)>>>0;b0=(b0+B)>>>0;c0=(c0+C)>>>0;d0=(d0+D)>>>0}
+const out=new DataView(new ArrayBuffer(16));[a0,b0,c0,d0].forEach((v,i)=>out.setUint32(i*4,v,true));
+return [...new Uint8Array(out.buffer)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+if(typeof module!=='undefined')module.exports=md5;
+if(typeof document!=='undefined'){
+const STATUS={'starting':'Iniciando','no network':'Sem rede','waiting for a game with the link agent':'Esperando um jogo com o agente do link','log in to RetroAchievements on the web page':'Entre na sua conta do RetroAchievements abaixo'};
+async function refresh(){
+  let s;try{s=await(await fetch('/api/status')).json()}catch(e){return}
+  const ra=s.ra;
+  $('version').textContent='versão '+s.version+(s.wifi.setup?'':' · '+s.wifi.ssid+' · '+s.wifi.ip+' · '+s.wifi.rssi+' dBm');
+  $('wifi').hidden=!s.wifi.setup;
+  $('status').textContent=STATUS[ra.status]||ra.status;
+  $('game').textContent=ra.game?ra.game+(ra.key?' ['+ra.key+']':''):'';
+  $('progress').textContent=ra.loaded?ra.unlocked+' de '+ra.total+' conquistas':'';
+  $('unlock').textContent=ra.last_unlock?'Última conquista: '+ra.last_unlock:'';
+  $('hash').hidden=!ra.need_hash;
+  $('user').textContent=ra.login==1?'Entrando...':ra.user?'Conectado como '+ra.user:ra.login==2?'Usuário ou senha não aceitos.':'Sem conta conectada.';
+  $('login').hidden=!!ra.user||ra.login==1;
+  $('logout').hidden=!ra.user;
+  $('link').textContent=ra.loaded?ra.words+' palavras vigiadas · '+ra.frame_ms+' ms por leitura · '+ra.frames+' avaliações ('+ra.aborted+' descartadas) · '+ra.link_repeats+' blocos repetidos':'';
+  const log=$('log'),bottom=log.scrollTop+log.clientHeight>=log.scrollHeight-4;
+  log.textContent=s.log;if(bottom)log.scrollTop=log.scrollHeight;
+}
+$('wifi-form').onsubmit=e=>{e.preventDefault();post('/api/wifi',new FormData(e.target));$('wifi').innerHTML='<p>Salvo. Reiniciando; volte para o Wi-Fi da sua casa e abra http://gbalink.local/</p>'};
+$('login').onsubmit=e=>{e.preventDefault();post('/api/ra/login',new FormData(e.target)).then(refresh);e.target.password.value=''};
+$('logout').onclick=()=>post('/api/ra/logout',{}).then(refresh);
+$('rom').onchange=async e=>{const f=e.target.files[0];if(!f)return;await post('/api/ra/hash',{md5:md5(await f.arrayBuffer())});e.target.value='';refresh()};
+refresh();setInterval(refresh,2000);
+}
+</script>

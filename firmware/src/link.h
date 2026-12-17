@@ -1,0 +1,23 @@
+// The GBA side of the Link: multiplayer-mode parent talking to the link agent
+// in the game (gba_link_agent.s in omega-de-kernel, protocol v2).
+// Wires: SC, SD, SI, GND. Call everything from one task, pinned to one core:
+// an exchange is bit-banged with that core's interrupts off.
+#pragma once
+#include <Arduino.h>
+
+static const int LINK_MAX_RUN = 30;   // the agent's read counter wraps at 32
+
+void link_begin();
+// The agent answers with its magic. False when no patched game is running (or
+// the game owns the port).
+bool link_hello();
+// n <= LINK_MAX_RUN words at byte offsets (even) inside one 64 KiB page, read
+// and verified; repeated a few times when the agent dropped a word.
+bool link_run(int page, const uint16_t *offsets, int n, uint16_t *out);
+// The agent's page for a GBA address, or -1 when it cannot be read.
+int link_page(uint32_t address);
+// len bytes from an even GBA address.
+bool link_read(uint32_t address, uint8_t *out, int len);
+
+extern uint32_t link_gap_us;                 // pause after each exchange: the agent's time to answer
+extern uint32_t link_words, link_repeats;    // words read, runs repeated
