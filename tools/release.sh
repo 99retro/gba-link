@@ -40,4 +40,8 @@ if [ "$what" = all ] || [ "$what" = kernel ]; then
     mkdir -p "$root/kernel"
     "$root/tools/build_kernel.sh" $KERNEL "$root/kernel/ezkernelnew-link-1.03.bin"
     "$root/tools/build_kernel.sh" $KERNEL_V3 "$root/kernel/ezkernelnew-link-1.03-v3.bin"
+    # the same bytes as the files tested (on the cartridge / in mGBA)
+    (cd "$root/kernel" && printf '%s\n' \
+        "cb2000848cb493c2d8a9a5d1ba31c46e61b4f6d7  ezkernelnew-link-1.03.bin" \
+        "a9583b0de9f8f4dae4cb70ee8730f7e3d375f124  ezkernelnew-link-1.03-v3.bin" | shasum -c -)
 fi
