@@ -1,0 +1,413 @@
+<!doctype html>
+<!-- The GBA Link project page. One static file, in the look of the Link's own page (firmware/web/index.html):
+     the GBA's indigo shell, its dark screen bezel, the fuchsia A button. English is the page as written;
+     lang/<code>.json is laid over it (tools/check_lang.py keeps the keys in step). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#4b3f9e">
+<title data-i="title">GBA Link: RetroAchievements, save backups and more on a real Game Boy Advance</title>
+<meta name="description" content="GBA Link is an ESP32-S3 on four wires of a Game Boy Advance's link port, with a modified kernel for the EZ-Flash Omega Definitive Edition. RetroAchievements, automatic save copies, Google Drive backup, Discord presence and Home Assistant, on real hardware. No game is modified.">
+<meta property="og:title" content="GBA Link">
+<meta property="og:description" content="An ESP32-S3 on the link port of a real Game Boy Advance: RetroAchievements, save copies, Google Drive, Discord and Home Assistant.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://99retro.github.io/gba-link/img/web-home.webp">
+<link rel="icon" href="icon.png" type="image/png">
+<script>
+// The language: ?lang=, else the one chosen here before, else the browser's, else English.
+var LANGUAGES={en:"English",pt:"Português"},LANGUAGE="en";
+try{var q=new URLSearchParams(location.search).get("lang"),s=localStorage.getItem("lang");
+  LANGUAGE=LANGUAGES[q]?q:LANGUAGES[s]?s:(navigator.languages||[navigator.language||"en"]).map(function(l){return l.toLowerCase().slice(0,2)}).filter(function(l){return LANGUAGES[l]})[0]||"en"}catch(e){}
+if(LANGUAGE!=="en"){var r=document.documentElement;r.lang={pt:"pt-BR"}[LANGUAGE]||LANGUAGE;r.setAttribute("translate","no");r.classList.add("wait")}</script>
+<style>
+/* The kit of the Link's own page: indigo shell, dark bezel panels with stepped pixel corners, an LCD inside,
+   fuchsia keys. One art pixel is --px. */
+@font-face{font-family:"Jersey 15";src:url(fonts/jersey15.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"VT323";src:url(fonts/vt323.woff2) format("woff2");font-display:swap}
+:root{--shell:#4b3f9e;--shell2:#3d3286;--shell3:#5b4fb4;--ink:#14121f;--bezel:#22203a;--lcd:#2b3558;--lcd2:#34406a;--glacier:#8fb8de;--fuchsia:#c43a7c;--pink:#ff5fa8;
+  --orange:#e8822a;--lime:#9bd35a;--paper:#f2eefc;--dim:#a9a3d6;--px:4px;
+  --edge:0 calc(-1*var(--px)) 0 0 var(--ink),0 var(--px) 0 0 var(--ink),calc(-1*var(--px)) 0 0 0 var(--ink),var(--px) 0 0 0 var(--ink);
+  --hx:"Jersey 15","Arial Narrow",system-ui,sans-serif;--tx:"VT323",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html{background:var(--shell);scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--paper);font:21px/1.25 var(--tx);overflow-x:hidden;
+  background:radial-gradient(circle at 2px 2px,rgba(20,18,31,.22) 1.2px,transparent 1.6px) 0 0/12px 12px,linear-gradient(var(--shell),var(--shell2));background-attachment:fixed}
+html.wait body{visibility:hidden}
+[hidden]{display:none!important}
+img,svg{display:block;max-width:100%;height:auto}
+a{color:var(--glacier);text-decoration-thickness:2px;text-underline-offset:3px}
+a:hover{color:var(--paper)}
+:focus-visible{outline:var(--px) solid var(--pink);outline-offset:2px}
+p{margin:0;max-width:78ch}p+p{margin-top:.7em}
+code,pre{font:500 .82em/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+p code,small code,dd code{background:var(--ink);color:var(--paper);padding:1px 5px;overflow-wrap:anywhere}
+pre{margin:10px 0 0;padding:10px;background:var(--ink);overflow-x:auto;font-size:14px}
+h1,h2,h3{font-family:var(--hx);font-weight:400;letter-spacing:.5px;margin:0}
+
+.screen{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:24px;
+  padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(100px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+main{display:flex;flex-direction:column;gap:28px}
+
+header{display:flex;align-items:center;gap:14px}
+header .mark{width:96px;flex:none;image-rendering:pixelated;filter:drop-shadow(4px 4px 0 var(--ink))}
+header .who{flex:1;min-width:0}
+header .name{font:400 48px/.9 var(--hx);text-shadow:4px 4px 0 var(--ink)}
+header .sub{color:var(--dim);font-size:19px}
+select{font:20px var(--tx);color:var(--paper);background:var(--bezel);border:0;padding:6px 8px;box-shadow:var(--edge)}
+
+/* keys: tabs and actions, the GBA's A (fuchsia) and B (grey) */
+.tabs{display:flex;flex-wrap:wrap;gap:12px}
+.tabs a,.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:4px 14px 6px;border:0;cursor:pointer;white-space:nowrap;
+  font:24px/1.15 var(--hx);color:var(--paper);background:var(--shell3);text-decoration:none;box-shadow:var(--edge),inset 0 -4px 0 rgba(0,0,0,.3)}
+.btn{background:var(--fuchsia)}
+.btn.b{background:#6a64a0}
+.tabs a{flex:1 1 110px}
+.tabs a:hover,.btn:hover{transform:translateY(-2px);color:var(--paper)}
+.tabs a:active,.btn:active{transform:translateY(2px);box-shadow:var(--edge)}
+.btns{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:14px 0 4px}
+
+/* panels: the GBA's screen bezel */
+.panel{background:var(--bezel);padding:14px 16px 18px;box-shadow:var(--edge),8px 8px 0 4px rgba(20,18,31,.35);scroll-margin-top:14px;min-width:0}
+.panel>h2{display:flex;align-items:center;gap:10px;margin:-2px 0 14px;font-size:clamp(28px,3vw,34px);color:var(--glacier)}
+.panel>h2:before{content:"";flex:none;width:12px;height:12px;background:var(--pink);box-shadow:0 0 0 2px var(--ink)}
+h3{margin:22px 0 10px;font-size:26px;color:var(--glacier)}
+.lcd{background:var(--lcd);padding:12px 14px;box-shadow:inset 0 0 0 var(--px) var(--ink)}
+.muted{color:var(--dim)}
+.flag{margin:0 0 14px;padding:8px 12px;background:var(--ink);color:var(--paper);border-left:var(--px) solid var(--orange);max-width:none}
+.flag.warn{border-color:var(--pink)}
+
+/* first screen: what it is, and a screen showing an unlock */
+.hero{display:grid;gap:24px}
+.intro{display:flex;flex-direction:column;gap:14px}
+h1{font-size:clamp(2.4rem,1.3rem + 3.6vw,3.9rem);line-height:.95;text-wrap:balance;text-shadow:4px 4px 0 var(--ink)}
+.handheld{align-self:center;justify-self:center;width:100%;max-width:400px;padding:22px 22px 18px;background:var(--shell3);box-shadow:var(--edge),8px 8px 0 4px rgba(20,18,31,.35)}
+.handheld .lcd{min-height:200px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(var(--lcd),#232c4a)}
+.handheld .t{font:30px/1 var(--hx)}
+.handheld .bar{height:14px;background:var(--bezel);box-shadow:0 0 0 3px var(--ink)}
+.handheld .bar b{display:block;width:62%;height:100%;background:repeating-linear-gradient(90deg,var(--lime) 0 8px,#7fb847 8px 10px)}
+.toast{margin-top:auto;display:flex;gap:10px;align-items:center;padding:8px 10px;background:var(--fuchsia);box-shadow:0 0 0 3px var(--ink);animation:pop .6s steps(4,end) 1s both}
+.toast i{flex:none;width:36px;height:36px;background:conic-gradient(var(--orange) 25%,#ffd23e 0 50%,var(--orange) 0 75%,#ffd23e 0);box-shadow:0 0 0 3px var(--ink)}
+.toast b{display:block;font:22px/1 var(--hx)}
+.toast small{font-size:17px}
+@keyframes pop{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+.handheld .dots{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+.handheld .dots span{width:56px;height:56px;background:radial-gradient(circle at 50% 50%,var(--ink) 0 9px,transparent 9.5px),linear-gradient(var(--ink),var(--ink)) 50% 50%/56px 18px no-repeat,linear-gradient(var(--ink),var(--ink)) 50% 50%/18px 56px no-repeat}
+.handheld .dots em{display:flex;gap:12px}
+.handheld .dots em:before,.handheld .dots em:after{content:"";width:30px;height:30px;border-radius:50%;background:var(--fuchsia);box-shadow:0 0 0 3px var(--ink),inset 0 -4px 0 rgba(0,0,0,.3)}
+.handheld .dots em:after{transform:translateY(-12px)}
+
+/* how it connects */
+.chain{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column}
+.chain li{display:flex;flex-direction:column}
+.chain li+li:before{content:attr(data-by);align-self:flex-start;margin-left:24px;padding:6px 0 6px 12px;border-left:var(--px) dotted var(--dim);font-size:18px;color:var(--dim)}
+.chain span{padding:8px 12px;background:var(--lcd2);box-shadow:0 0 0 3px var(--ink);font:24px/1.1 var(--hx)}
+.chain .me span{background:var(--fuchsia)}
+.chain small{display:block;font:18px/1.2 var(--tx);color:var(--paper);opacity:.8}
+
+/* features */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.card{background:var(--lcd2);padding:10px 12px 12px;box-shadow:0 0 0 3px var(--ink)}
+.card b{display:block;font:25px/1.1 var(--hx)}
+.card .v{display:inline-block;margin:4px 0 6px;padding:0 6px;background:var(--shell);box-shadow:0 0 0 2px var(--ink);font-size:16px}
+.card.x .v{background:#7a2a3a}
+.card small{display:block;font-size:19px;color:var(--paper);opacity:.88}
+
+/* screenshots of the Link's page */
+.shots{display:grid;grid-auto-flow:column;grid-auto-columns:78%;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 6px 14px;margin:14px -6px 0}
+.shots figure{margin:0;scroll-snap-align:start;text-align:center}
+.shots img{width:100%;height:auto;background:var(--ink);box-shadow:0 0 0 3px var(--ink)}
+/* the Link's screens are of every length: show the top of each, as tall as the shortest */
+#web .shots img{aspect-ratio:15/16;object-fit:cover;object-position:top}
+figcaption{margin-top:8px;font:22px/1.2 var(--hx)}
+
+/* lists: a name, a tag, what it is */
+.list{list-style:none;margin:0;padding:0}
+.row{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding:10px 2px;color:var(--paper);text-decoration:none}
+.list>li+li,dl>.row+.row{border-top:2px dashed rgba(169,163,214,.35)}
+.row>b,.kv dt{font:24px/1.2 var(--hx)}
+.row .v{margin-left:auto;color:var(--glacier);font-size:19px;text-align:right}
+.row small{flex:0 0 100%;font-size:19px;color:var(--dim);max-width:84ch}
+a.row:hover{background:var(--lcd)}
+dl{margin:0}
+.kv{display:grid;align-items:baseline}
+.kv dd{margin:0;overflow-wrap:anywhere}
+
+/* the link port */
+.port{display:grid;gap:18px;align-items:center;margin-top:6px}
+.port svg{width:100%;max-width:420px;justify-self:center}
+.port svg text{font-family:var(--hx)}
+.wires{border-collapse:collapse;width:100%;font-size:20px}
+.wires th{font:20px var(--hx);color:var(--glacier);text-align:left;padding:4px 8px;border-bottom:3px solid var(--ink)}
+.wires td{padding:5px 8px;border-bottom:2px solid rgba(20,18,31,.6)}
+.wires i{display:inline-block;width:12px;height:12px;margin-right:8px;box-shadow:0 0 0 2px var(--ink);vertical-align:middle}
+.wires .off td{color:var(--dim)}
+
+/* steps */
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:44px 1fr;gap:4px 14px;padding:14px 2px}
+.steps li+li{border-top:2px dashed rgba(169,163,214,.35)}
+.steps li:before{content:counter(s);grid-row:1/span 6;align-self:start;display:grid;place-items:center;width:44px;height:44px;background:var(--fuchsia);box-shadow:var(--edge);font:28px/1 var(--hx)}
+.steps li>*{grid-column:2;min-width:0}
+.steps li>b{font:26px/1.2 var(--hx)}
+.steps small{display:block;font-size:20px;color:var(--dim);max-width:76ch}
+.steps small+small{margin-top:6px}
+
+.wide{margin:14px 0}.wide img{width:100%;box-shadow:0 0 0 3px var(--ink)}
+
+/* what to do next, always at hand */
+.dock{position:fixed;z-index:3;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;padding:8px 10px;
+  background:var(--bezel);box-shadow:var(--edge),6px 6px 0 2px rgba(20,18,31,.45)}
+.dock .btn{font-size:21px;padding:2px 10px 4px}
+
+@media(min-width:700px){
+  .screen{padding-left:24px;padding-right:24px}
+  .panel{padding:16px 22px 22px}
+  .kv{grid-template-columns:12em 1fr}
+  .shots{grid-auto-columns:40%}
+  .chain{flex-direction:row;align-items:stretch}
+  .chain li{flex-direction:row;align-items:center;flex:0 1 auto;min-width:0}
+  .chain li:last-child{flex:1 1 12em}
+  .chain li+li:before{align-self:center;flex:1 0 3em;max-width:7em;margin:0;padding:0 6px 4px;border-left:0;border-bottom:var(--px) dotted var(--dim);text-align:center;line-height:1.05}
+  .chain span{align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+  .chain li:last-child span{flex:1}
+  .port{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+@media(min-width:940px){
+  .hero{grid-template-columns:minmax(0,1fr) 380px;align-items:center}
+  .shots{grid-auto-flow:row;grid-template-columns:repeat(3,1fr);overflow:visible}
+  .list .row{display:grid;grid-template-columns:14em 13em 1fr}
+  .list .row .v{margin:0;text-align:left}
+  footer .list .row{grid-template-columns:15em 1fr}
+}
+@media(max-width:520px){header .name{font-size:38px}header .mark{width:72px}.tabs a{flex-basis:28%;font-size:21px;padding:3px 6px 5px}.dock .btn{font-size:19px}body{font-size:20px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.toast{animation:none}.tabs a:hover,.btn:hover{transform:none}}
+</style>
+</head>
+<body>
+<div class="screen" id="top">
+
+<header>
+  <img class="mark" src="brand/logo-mark-dark.svg" width="256" height="136" alt="">
+  <div class="who"><div class="name">GBA LINK</div><div class="sub" data-i="tagline">RetroAchievements and save backups on a real Game Boy Advance</div></div>
+  <select id="lang" aria-label="Language" translate="no" hidden></select>
+</header>
+
+<nav class="tabs" aria-label="Sections">
+  <a href="#features" data-i="tab_features">Features</a>
+  <a href="#web" data-i="tab_web">Web</a>
+  <a href="#build" data-i="tab_build">Build</a>
+  <a href="#case" data-i="tab_case">Case</a>
+  <a href="#limits" data-i="tab_limits">Limits</a>
+</nav>
+
+<main>
+
+<div class="hero">
+  <section class="intro" aria-labelledby="headline">
+    <h1 id="headline" data-i="headline">Your Game Boy Advance, online.</h1>
+    <p data-i="lede">GBA Link is an ESP32-S3 on four wires of the link port, plus a modified kernel for the EZ-Flash Omega Definitive Edition. While you play, it reads the game's memory through the link port: it checks RetroAchievements, keeps copies of your saves, backs them up to Google Drive and tells Discord what you are playing. No game on the SD card is changed.</p>
+    <div class="btns">
+      <a class="btn" href="#install" data-i="hero_install">Install firmware</a>
+      <a class="btn b" href="https://github.com/99retro/gba-link" data-i="hero_git">GitHub</a>
+      <a class="btn b" href="https://github.com/99retro/gba-link/releases/latest" data-i="hero_release">Latest release</a>
+    </div>
+  </section>
+  <figure class="handheld" aria-hidden="true">
+    <div class="lcd">
+      <div class="t">The Minish Cap</div>
+      <div class="muted" data-i="demo_presence">Exploring Hyrule Town</div>
+      <div class="bar"><b></b></div>
+      <div class="toast"><i></i><div><b data-i="demo_unlock">Achievement unlocked</b><small data-i="demo_pts">10 points · synced to your account</small></div></div>
+    </div>
+    <div class="dots"><span></span><em></em></div>
+  </figure>
+</div>
+
+<section class="panel" aria-label="How it connects">
+  <ul class="chain">
+    <li><span data-i="chain_gba">Game Boy Advance<small>EZ-Flash Omega DE, Link kernel</small></span></li>
+    <li class="me" data-by="link port, 4 wires" data-i-by="by_port"><span data-i="chain_link">GBA Link<small>ESP32-S3</small></span></li>
+    <li data-by="Wi-Fi"><span data-i="chain_net">Phone, RetroAchievements, Drive, Discord, Home Assistant<small>browser, cloud, MQTT</small></span></li>
+  </ul>
+  <p data-i="chain_p">When a game is started with <b>BOOT WITH ADDON</b>, the Link kernel attaches a small agent (about 800 bytes) to the game's interrupt handler. The ESP32 talks to it over the link port in multiplayer mode, 16 bits at a time, and can read any of the GBA's memory: work RAM, save RAM, ROM, registers. It is a sibling of <a href="https://99retro.github.io/ps1-link/">PS1 Link</a> and <a href="https://99retro.github.io/sc64-link/">SC64 Link</a>.</p>
+</section>
+
+<section class="panel" id="features">
+  <h2 data-i="feat_h">What it does</h2>
+  <div class="cards">
+    <div class="card"><b data-i="f1">RetroAchievements</b><span class="v" data-i="f1v">rcheevos · softcore</span><small data-i="f1s">The same library the emulators use. Unlocks, rich presence and points go to your account and show on the Link's page.</small></div>
+    <div class="card"><b data-i="f2">Save copies</b><span class="v" data-i="f2v">every 10 min · 10 per game</span><small data-i="f2s">Save RAM is read every ten minutes or when you ask. Download any copy as the raw .sav or in emulator format (EEPROM blocks byte-swapped).</small></div>
+    <div class="card"><b data-i="f3">Google Drive</b><span class="v" data-i="f3v">folder "GBA Link"</span><small data-i="f3s">Every save copy is also uploaded to your Drive. Sign in with a code on your phone; the Link only sees the files it created.</small></div>
+    <div class="card"><b data-i="f4">Discord</b><span class="v" data-i="f4v">presence</span><small data-i="f4s">"Playing Zelda – The Minish Cap", with the RetroAchievements rich presence line under it. Sign in with a code.</small></div>
+    <div class="card"><b data-i="f5">Game library</b><span class="v" data-i="f5v">hashed in your browser</span><small data-i="f5s">Pick your ROM folder on the page: it hashes each ROM locally (MD5) and sends only the game code, hash, save type and name, so RetroAchievements knows the exact ROM. Nothing is uploaded.</small></div>
+    <div class="card"><b data-i="f6">History and favourites</b><span class="v" data-i="f6v">time per game</span><small data-i="f6s">How long you played each game, and the ones you marked.</small></div>
+    <div class="card"><b data-i="f7">Home Assistant</b><span class="v" data-i="f7v">MQTT discovery</span><small data-i="f7s">The game, the last unlock and the Link's state show up by themselves, ready for automations.</small></div>
+    <div class="card"><b data-i="f8">Updates</b><span class="v" data-i="f8v">one click · OTA</span><small data-i="f8s">The Link checks GitHub releases and updates itself from its page. OTA from PlatformIO works too.</small></div>
+    <div class="card"><b data-i="f9">Its own page</b><span class="v" data-i="f9v">English · Português</span><small data-i="f9s">Pixel art in the GBA's own colours, on any phone or computer on your network.</small></div>
+    <div class="card x"><b data-i="f10">Experimental</b><span class="v" data-i="f10v">agent v3 · not verified yet</span><small data-i="f10s">Write into the GBA's memory, restore a save into the cartridge, reset the game or go back to the menu from the page. Built, not yet tested on hardware.</small></div>
+  </div>
+</section>
+
+<section class="panel" id="web">
+  <h2 data-i="web_h">The Link's page</h2>
+  <p data-i="web_p">Open <code>http://gbalink.local/</code> on a phone or a computer on the same network.</p>
+  <div class="shots">
+    <figure><img loading="lazy" src="img/web-home.webp" width="600" height="640" data-i-alt="alt_home" alt="Home: the game being played, its achievements and the link cable state."><figcaption data-i="cap_home">Home</figcaption></figure>
+    <figure><img loading="lazy" src="img/web-trophies.webp" width="600" height="1500" data-i-alt="alt_trophies" alt="Trophies: the game's achievements, unlocked and locked."><figcaption data-i="cap_trophies">Trophies</figcaption></figure>
+    <figure><img loading="lazy" src="img/web-library.webp" width="600" height="680" data-i-alt="alt_library" alt="Library: the ROMs picked in the browser, with time played and favourites."><figcaption data-i="cap_library">Library</figcaption></figure>
+    <figure><img loading="lazy" src="img/web-saves.webp" width="600" height="830" data-i-alt="alt_saves" alt="Saves: the copies kept for each game, ready to download."><figcaption data-i="cap_saves">Saves</figcaption></figure>
+    <figure><img loading="lazy" src="img/web-online.webp" width="600" height="895" data-i-alt="alt_online" alt="Online: Google Drive and Discord sign-in."><figcaption data-i="cap_online">Online</figcaption></figure>
+    <figure><img loading="lazy" src="img/web-system.webp" width="600" height="1850" data-i-alt="alt_system" alt="System: Wi-Fi, MQTT, firmware updates."><figcaption data-i="cap_system">System</figcaption></figure>
+  </div>
+</section>
+
+<section class="panel" id="build">
+  <h2 data-i="build_h">Build one</h2>
+  <dl>
+    <div class="row kv"><dt data-i="p_gba">Console</dt><dd data-i="p_gba_v">A Game Boy Advance, any model with a link port</dd></div>
+    <div class="row kv"><dt data-i="p_cart">Cartridge</dt><dd data-i="p_cart_v">EZ-Flash Omega Definitive Edition, with a microSD</dd></div>
+    <div class="row kv"><dt data-i="p_board">Board</dt><dd data-i="p_board_v">ESP32-S3 DevKitC-1 N16R8 (16 MB flash, 8 MB PSRAM)</dd></div>
+    <div class="row kv"><dt data-i="p_cable">Cable</dt><dd data-i="p_cable_v">A GBA link cable you can cut in half, or a link port breakout</dd></div>
+    <div class="row kv"><dt data-i="p_more">Also</dt><dd data-i="p_more_v">4 wires, a soldering iron, a multimeter, a USB cable and charger for the board</dd></div>
+  </dl>
+
+  <h3 data-i="port_h">The four wires</h3>
+  <p class="flag warn" data-i="port_flag">Do not connect VCC (pin 1). Link cable wire colours differ between cables: find each pin with a multimeter in continuity mode, from the plug to the wire, before you solder.</p>
+  <div class="port">
+    <svg viewBox="0 0 300 170" role="img" aria-labelledby="port-t">
+      <title id="port-t">The GBA link socket seen from outside: pins 2, 4, 6 on the wide top row, pins 1, 3, 5 on the narrow bottom row.</title>
+      <path d="M20 20H280V80L250 124H50L20 80Z" fill="#14121f"/>
+      <path d="M30 30H270V78L244 114H56L30 78Z" fill="#34406a"/>
+      <g font-size="20" text-anchor="middle" fill="#f2eefc">
+        <rect x="64" y="42" width="32" height="22" fill="#6a64a0"/><text x="80" y="59">2</text>
+        <rect x="134" y="42" width="32" height="22" fill="#8fb8de"/><text x="150" y="59" fill="#14121f">4</text>
+        <rect x="204" y="42" width="32" height="22" fill="#f2eefc"/><text x="220" y="59" fill="#14121f">6</text>
+        <rect x="88" y="80" width="32" height="22" fill="#7a2a3a"/><text x="104" y="97">1</text>
+        <rect x="134" y="80" width="32" height="22" fill="#9bd35a"/><text x="150" y="97" fill="#14121f">3</text>
+        <rect x="180" y="80" width="32" height="22" fill="#c43a7c"/><text x="196" y="97">5</text>
+      </g>
+      <g font-size="17" text-anchor="middle" fill="#f2eefc">
+        <text x="80" y="16">SO</text><text x="150" y="16">SD</text><text x="220" y="16">GND</text>
+        <text x="104" y="146">VCC</text><text x="150" y="146">SI</text><text x="196" y="146">SC</text>
+      </g>
+      <text x="150" y="166" font-size="14" text-anchor="middle" fill="#a9a3d6" data-i="port_svg">socket on the GBA, seen from outside</text>
+    </svg>
+    <table class="wires">
+      <thead><tr><th data-i="w_pin">Link port pin</th><th data-i="w_esp">ESP32-S3</th></tr></thead>
+      <tbody>
+        <tr><td><i style="background:#c43a7c"></i>5 · SC</td><td>GPIO11</td></tr>
+        <tr><td><i style="background:#8fb8de"></i>4 · SD</td><td>GPIO12</td></tr>
+        <tr><td><i style="background:#9bd35a"></i>3 · SI</td><td>GPIO13</td></tr>
+        <tr><td><i style="background:#f2eefc"></i>6 · GND</td><td>GND</td></tr>
+        <tr class="off"><td><i style="background:#6a64a0"></i>2 · SO</td><td data-i="w_unused">not used</td></tr>
+        <tr class="off"><td><i style="background:#7a2a3a"></i>1 · VCC 3.3 V</td><td data-i="w_never">never connect</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted" data-i="port_note">A plug seen from its pins is the mirror image of the socket. The GBA only ever pulls these lines low, and so does the Link: the ESP32 and the GBA both work at 3.3 V.</p>
+
+  <h3 data-i="steps_h">Four steps</h3>
+  <ol class="steps">
+    <li id="install"><b data-i="s1">Flash the Link and pick your Wi-Fi.</b><small data-i="s1s">From Chrome or Edge on a computer, with the board on a USB cable, the button below writes version <span id="fw-version">the latest</span>. Then join the <code>GBA-Link</code> access point, open <code>http://192.168.4.1/</code> and type your network (2.4 GHz) and its password in System.</small>
+      <div class="btns"><esp-web-install-button manifest="firmware/manifest.json">
+        <button slot="activate" class="btn" data-i="s1b">Install the firmware</button>
+        <small slot="unsupported" data-i="s1u">This browser cannot talk to the board (it needs Web Serial: Chrome or Edge on a computer). Use PlatformIO instead.</small>
+        <small slot="not-allowed" data-i="s1n">The installer needs this page to be opened over https.</small>
+      </esp-web-install-button></div>
+      <small data-i="s1p">Or with PlatformIO, from the repository:</small>
+      <pre><code>cd firmware
+pio run -e link -t upload</code></pre></li>
+    <li><b data-i="s2">Put the Link kernel on the SD card.</b><small data-i="s2s">Download <a href="https://github.com/99retro/gba-link/releases/latest">the kernel file of the latest release</a> (<code>gba-link-kernel-1.03.bin</code>), copy it to the root of the cartridge's microSD and rename it <code>ezkernelnew.bin</code>. Put the cartridge in the GBA, hold R while you power it on, and wait until the update finishes.</small><small data-i="s2x">This is how an official kernel update is done. To go back, do the same with the official 1.03 kernel from EZ-Flash.</small></li>
+    <li><b data-i="s3">Start a game with BOOT WITH ADDON.</b><small data-i="s3s">That is what attaches the agent. CLEAN BOOT still runs games exactly as before, without the Link.</small></li>
+    <li><b data-i="s4">Open the Link's page.</b><small data-i="s4s">At <code>http://gbalink.local/</code>: sign in to RetroAchievements, and in Library pick your ROM folder so the Link knows which ROM is which. Drive, Discord and Home Assistant are in Online and System, whenever you want them.</small></li>
+  </ol>
+</section>
+
+<section class="panel" id="case">
+  <h2 data-i="case_h">A case to print</h2>
+  <p data-i="case_p">A base and two lids, 38 by 69 by 11 mm. The link cable leaves through a channel with strain relief on the short side opposite the USB ports. It prints without supports, in about 38 minutes on a Bambu Lab A1. The case comes from the SC64 Link one, which was printed and fitted; the cable channel and these lids have not been printed yet.</p>
+  <figure class="wide"><img loading="lazy" src="case/render-all.webp" width="1200" height="800" data-i-alt="alt_case" alt="Two small cases side by side: a purple one with buttons on its lid, a black one with the logo."></figure>
+  <div class="shots">
+    <figure><img loading="lazy" src="case/render-buttons.webp" width="1200" height="900" alt=""><figcaption data-i="cap_case1">Lid: buttons</figcaption></figure>
+    <figure><img loading="lazy" src="case/render-mark.webp" width="1200" height="900" alt=""><figcaption data-i="cap_case2">Lid: logo</figcaption></figure>
+  </div>
+  <div class="btns">
+    <a class="btn" href="case/base.stl" download data-i="case_b0">Base</a>
+    <a class="btn b" href="case/lid-buttons.stl" download data-i="case_b1">Lid: buttons</a>
+    <a class="btn b" href="case/lid-mark.stl" download data-i="case_b2">Lid: logo</a>
+  </div>
+  <p data-i="case_s">For the face in colours, the pieces of each lid are in <a href="https://github.com/99retro/gba-link/tree/main/docs/case/multicolour">multicolour</a>, one file per colour.</p>
+</section>
+
+<section class="panel" id="limits">
+  <h2 data-i="limits_h">Limits</h2>
+  <p class="flag" data-i="limits_flag">GBA Link is young. Read this before you build one.</p>
+  <ul class="list">
+    <li class="row"><b data-i="l1">RetroAchievements</b><span class="v" data-i="l1v">[softcore only]</span>
+      <small data-i="l1s">A real console cannot be held to hardcore rules from the outside.</small></li>
+    <li class="row"><b data-i="l2">BOOT WITH ADDON</b><span class="v" data-i="l2v">[or nothing]</span>
+      <small data-i="l2s">The agent is only there when the game is started that way. With CLEAN BOOT the Link sees nothing.</small></li>
+    <li class="row"><b data-i="l3">Games that use the link port</b><span class="v" data-i="l3v">[may not work]</span>
+      <small data-i="l3s">A game that talks over the link port itself (multiplayer, link-up features) can clash with the Link while it is attached.</small></li>
+    <li class="row"><b data-i="l4">Agent v3 features</b><span class="v" data-i="l4v">[experimental]</span>
+      <small data-i="l4s">Writing into memory, restoring a save into the cartridge and reset or back to menu are built but not verified on hardware. Keep a copy of a save before you restore one.</small></li>
+    <li class="row"><b data-i="l5">Discord and Google</b><span class="v" data-i="l5v">[shared 99retro apps]</span>
+      <small data-i="l5s">Both sign-ins use apps registered by 99retro. See <a href="privacy.html">privacy</a> for what they can see.</small></li>
+    <li class="row"><b data-i="l6">Security</b><span class="v" data-i="l6v">[home network]</span>
+      <small data-i="l6s">The Link's page has no password and HTTP is not encrypted. Keep it on a network you trust.</small></li>
+    <li class="row"><b data-i="l7">Wi-Fi</b><span class="v" data-i="l7v">[2.4 GHz only]</span></li>
+  </ul>
+</section>
+
+</main>
+
+<footer class="panel">
+  <h2 data-i="foot_h">Links and credits</h2>
+  <ul class="list">
+    <li><a class="row" href="https://github.com/99retro/gba-link"><b data-i="ft1">Repository</b><span class="v">[99retro/gba-link]</span></a></li>
+    <li><a class="row" href="https://github.com/99retro/gba-link/releases"><b data-i="ft2">Releases</b><span class="v" data-i="ft2v">[each version, with its files]</span></a></li>
+    <li><a class="row" href="https://github.com/99retro/omega-de-kernel"><b data-i="ft3">Link kernel</b><span class="v">[99retro/omega-de-kernel]</span></a></li>
+    <li><a class="row" href="https://retroachievements.org"><b>RetroAchievements</b><span class="v">[retroachievements.org]</span></a></li>
+    <li><a class="row" href="https://github.com/RetroAchievements/rcheevos"><b>rcheevos</b><span class="v">[RetroAchievements/rcheevos]</span></a></li>
+    <li><a class="row" href="privacy.html"><b data-i="ft4">Privacy</b><span class="v" data-i="ft4v">[what the Link keeps, and where]</span></a></li>
+  </ul>
+  <p class="muted" style="margin-top:16px" data-i="foot_p">GBA Link is free software under the GPL-3.0, by 99retro. The kernel is a fork of the EZ-Flash Omega DE kernel. It is not affiliated with Nintendo, EZ-Flash or RetroAchievements. Game Boy Advance is a trademark of Nintendo.</p>
+</footer>
+
+<nav class="dock" aria-label="Actions">
+  <a class="btn" href="#install" data-i="dock_install">Install</a>
+  <a class="btn b" href="https://github.com/99retro/gba-link" data-i="dock_git">GitHub</a>
+  <a class="btn b" href="#top" data-i="dock_top">Top</a>
+</nav>
+
+</div>
+<script>
+(function(){
+  var root=document.documentElement,pick=document.getElementById("lang");
+  pick.innerHTML=Object.keys(LANGUAGES).map(function(k){return '<option value="'+k+'">'+LANGUAGES[k]+"</option>"}).join("");
+  pick.value=LANGUAGE;pick.hidden=false;
+  pick.onchange=function(){try{localStorage.setItem("lang",pick.value)}catch(e){}if(location.search)location.search="";else location.reload()};
+  function done(){root.classList.remove("wait")}
+  if(LANGUAGE==="en")return;
+  setTimeout(done,2500);
+  fetch("lang/"+LANGUAGE+".json").then(function(r){return r.json()}).then(function(t){
+    document.querySelectorAll("[data-i]").forEach(function(e){var v=t[e.dataset.i];if(v)e.innerHTML=v});
+    document.querySelectorAll("[data-i-alt]").forEach(function(e){var v=t[e.dataset.iAlt];if(v)e.alt=v});
+    document.querySelectorAll("[data-i-by]").forEach(function(e){var v=t[e.dataset.iBy];if(v)e.dataset.by=v});
+    var d=document.querySelector('meta[name="description"]');if(d&&t.meta_description)d.content=t.meta_description;
+    window.dispatchEvent(new Event("texts"));done();
+  }).catch(done);
+})();
+</script>
+<script type="module" src="https://unpkg.com/esp-web-tools@10.1.1/dist/web/install-button.js?module"></script>
+<script>
+// The version the installer writes; put back after a translation has replaced the sentence around it.
+fetch("firmware/manifest.json").then(r=>r.json()).then(m=>{
+  const show=()=>{const e=document.getElementById("fw-version");if(e)e.textContent=m.version};
+  show();window.addEventListener("texts",show);
+}).catch(()=>{})
+</script>
+</body>
+</html>

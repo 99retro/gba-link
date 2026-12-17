@@ -18,6 +18,8 @@ jobs:
           python-version: "3.12"
       - name: The logo is what tools/pixel_art.py draws
         run: python3 tools/pixel_art.py --check
+      - name: Every text of the site is in every language
+        run: python3 tools/check_lang.py && git diff --exit-code docs/lang/en.json
       - name: Every text of the Link's page is in every language
         run: python3 tools/check_ui_lang.py
       - name: The changelog has the firmware's version
