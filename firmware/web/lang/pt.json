@@ -123,6 +123,7 @@
 "set-pass": "Senha da página",
 "set-pass-save": "Definir senha",
 "set-pass-note": "Desligada de fábrica. Com senha, a página, a API e as atualizações por Wi-Fi pedem por ela (usuário \"gba\"); vazia, ela sai. O Link reinicia.",
+"wiki": "Wikipédia",
 "set-gap": "Pausa do cabo (µs)",
 "restart": "Reiniciar o Link",
 "restart-q": "Reiniciar o Link?",

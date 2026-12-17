@@ -31,7 +31,7 @@ What's done is in [CHANGELOG.md](CHANGELOG.md). What's next, roughly in order:
 - [ ] The badge in the box on the GBA's screen (PS1/SAROO draw it in 16 colours).
 - [ ] Cheats per game (SAROO: Action Replay codes): GBA codes written through the agent each frame.
 - [ ] The cartridge's clock from NTP (the Omega DE has an RTC; needs a write path to its GPIO port, which the agent refuses today).
-- [ ] What the game is: Wikipedia summary and picture on the game's sheet (SAROO).
+- [x] What the game is: Wikipedia summary and picture on Home (0.3.4).
 - [ ] The Link's own screens in the EZ-Flash menu (SAROO/SC64 have a menu of their own).
 
 ## Hardware

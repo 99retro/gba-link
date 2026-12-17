@@ -123,6 +123,7 @@
 "set-pass": "Page password",
 "set-pass-save": "Set password",
 "set-pass-note": "Off by default. With a password, the page, its API and updates over Wi-Fi ask for it (user \"gba\"); empty removes it. The Link restarts.",
+"wiki": "Wikipedia",
 "set-gap": "Link pause (µs)",
 "restart": "Restart the Link",
 "restart-q": "Restart the Link?",

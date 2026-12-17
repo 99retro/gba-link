@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4 — 2026-12-17
+
+- **What the game is**, as on SAROO Link: Home shows the summary and picture of the running game's Wikipedia page, in the page's language or else English, fetched by the browser (`docs/img/web-home-wiki.png`).
+
 ## 0.3.3 — 2026-12-17
 
 - **A password for the page**, as on SC64 Link: off by default; set in Settings, it guards the page, its API and updates over Wi-Fi (HTTP Basic, user `gba`). Checked on the device: 401 without it, 200 with it, open again once removed.

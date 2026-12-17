@@ -135,6 +135,10 @@ pre.log{white-space:pre-wrap;word-break:break-word;font-size:16px;max-height:420
       <div class="row small"><span id="g-count" class="grow"></span><span id="g-time" class="muted"></span></div>
       <div class="unlock" id="g-unlock"></div>
     </div>
+    <div id="g-about" class="game small" style="margin-top:12px;align-items:flex-start" hidden>
+      <img id="g-about-img" alt="" style="image-rendering:auto;object-fit:cover">
+      <div class="grow"><p id="g-about-text" style="margin:0 0 6px"></p><a id="g-about-link" target="_blank" rel="noopener" data-t="wiki">Wikipedia</a></div>
+    </div>
     <div class="stats">
       <div class="stat"><div class="k" data-t="st-ra">RetroAchievements</div><div class="v" id="s-ra">—</div></div>
       <div class="stat"><div class="k" data-t="st-link">Link cable</div><div class="v" id="s-link">—</div></div>
@@ -286,13 +290,40 @@ function tab(){const t=(location.hash||"#home").slice(1);
 const hms=s=>{s=+s||0;const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+"h"+String(m).padStart(2,"0"):m+"min"};
 const when=t=>t?new Date(t*1000).toLocaleString(lang,{dateStyle:"short",timeStyle:"short"}):"—";
 
+// What the game is: the summary and picture of its Wikipedia page (as on SAROO Link), fetched by
+// the browser, in the page's language or else English. RetroAchievements writes "A - B" for "A: B" and "X, The" for "The X".
+const WIKI={};
+async function about(game){
+  if(game in WIKI)return;WIKI[game]=null;
+  const name=game.replace(/^([^,:-]+), The\b/,"The $1").replace(/ - /g,": ").replace(/\s*\(.*\)$/,"");
+  const key=s=>s.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g,"");
+  const hits=[];
+  for(const l of [...new Set([lang,"en"])]){try{
+    const site="https://"+l+".wikipedia.org";
+    const q=await(await fetch(site+"/w/api.php?action=query&list=search&srlimit=3&format=json&origin=*&srsearch="+encodeURIComponent(name))).json();
+    hits.push(...q.query.search.map(h=>({site,title:h.title})));
+  }catch(e){}}
+  // the page named like the game first (a series' page comes up before its games), then the rest
+  hits.sort((a,b)=>(key(b.title)==key(name))-(key(a.title)==key(name)));
+  for(const h of hits){try{
+    const s=await(await fetch(h.site+"/api/rest_v1/page/summary/"+encodeURIComponent(h.title.replace(/ /g,"_")))).json();
+    if(s.type!="disambiguation"&&s.extract&&/game|jogo/i.test(s.description||s.extract)&&!/s[ée]rie/i.test(s.description||"")){WIKI[game]=s;render();return}
+  }catch(e){}}
+}
+function renderAbout(game){
+  const s=game&&WIKI[game];$("g-about").hidden=!s;
+  if(game&&!(game in WIKI))about(game);
+  if(!s)return;
+  $("g-about-text").textContent=s.extract;$("g-about-link").href=s.content_urls.desktop.page;
+  $("g-about-img").hidden=!s.thumbnail;if(s.thumbnail)$("g-about-img").src=s.thumbnail.source;
+}
 function render(){
   const r=S.ra||{};if(!S.version)return;
   $("who").textContent=(r.user?"★ "+r.user:T("not-logged"))+" · v"+S.version;
   const playing=!!r.game;
   $("g-title").textContent=playing?r.game:T("no-game");
   $("g-sub").textContent=playing?(r.header?r.header+" · ":"")+r.key:T("no-game-sub");
-  $("g-presence").textContent=r.presence||"";
+  $("g-presence").textContent=r.presence||"";renderAbout(r.game);
   if(r.icon)$("g-icon").src=r.icon;
   const pct=r.total?Math.round(100*r.unlocked/r.total):0;$("g-bar").style.width=pct+"%";
   $("g-count").textContent=r.loaded?F("count",r.unlocked,r.total,r.points):"";
