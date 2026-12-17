@@ -1,0 +1,36 @@
+# A tag vX.Y.Z makes a release: the Link's firmware (with the -ota.bin the Link updates itself
+# from), the two kernels and the case, built here from the tagged sources, with that version's
+# part of CHANGELOG.md as the text. By hand: tools/release.sh, then tools/dist.py.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: platformio-${{ hashFiles('firmware/platformio.ini') }}
+      - run: pip install platformio
+      - name: The tag is the firmware's version, and the changelog has it
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          grep -q "FW_VERSION=\\\\\"$version\\\\\"" firmware/platformio.ini
+          python3 tools/dist.py notes "$version" > /tmp/notes.md
+      - name: Build everything from source
+        run: sh tools/release.sh
+      - name: Name the files
+        run: python3 tools/dist.py files "${GITHUB_REF_NAME#v}" dist
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --title "GBA Link ${GITHUB_REF_NAME#v}" --notes-file /tmp/notes.md dist/*

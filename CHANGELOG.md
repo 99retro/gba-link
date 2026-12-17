@@ -1,0 +1,23 @@
+# Changelog
+
+## 0.2.0 — 2026-12-17
+
+- **Library**: pick the EZ-Flash's microSD (or a ROM folder) on the Link's page; every `.gba` is hashed in the browser (nothing is uploaded) and the Link learns its MD5, save type and name. RetroAchievements uses the exact ROM.
+- **Save copies**: while a game runs the Link reads its save from the cartridge one minute after it starts and every ten minutes, keeps the copy when it changed, ten per game. Download it as the EZ-Flash's `.sav` or in the layout emulators use (EEPROM blocks byte-swapped).
+- **Google Drive**: every new copy also goes to a folder "GBA Link" in your Drive (`drive.file` permission only).
+- **Discord**: your profile shows the game, its RetroAchievements rich presence and your progress, with no computer on.
+- **Home Assistant**: MQTT discovery, game, achievements, points, last unlock, a button to copy the save.
+- **Play history**: time played per game, favourites.
+- **Updates**: the Link checks GitHub releases and installs a new firmware with one click, or by itself when no game runs.
+- **The GBA** (needs kernel agent v3, experimental): restart the game or go back to the EZ-Flash menu from the page; put a save copy back into the cartridge.
+- A new page in pixel art, in the GBA's colours, English and Portuguese.
+- A printable case for the ESP32-S3 with a channel for the link cable.
+- Kernel: `gba-link-kernel-1.03.bin` (agent v2, reads only, tested on the cartridge) and `gba-link-kernel-1.03-v3-experimental.bin` (agent v3: writes and resets, tested in mGBA only).
+
+## 0.1.1
+
+- A run of words only counts when two readings agree: no more false unlocks from a bit flipped on the wire.
+
+## 0.1.0
+
+- First firmware: Wi-Fi, web page, RetroAchievements (softcore) through the link agent in the EZ-Flash kernel.

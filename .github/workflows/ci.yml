@@ -1,0 +1,60 @@
+# Every push and pull request: the checks that run on a computer, the Link's firmware, and the
+# kernel, which must build from the commits the release names.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: The logo is what tools/pixel_art.py draws
+        run: python3 tools/pixel_art.py --check
+      - name: Every text of the Link's page is in every language
+        run: python3 tools/check_ui_lang.py
+      - name: The changelog has the firmware's version
+        run: python3 tools/dist.py notes "$(sed -n 's/.*FW_VERSION=\\"\([^\\]*\)\\".*/\1/p' firmware/platformio.ini)" > /dev/null
+
+  firmware:
+    name: Link firmware
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: platformio-${{ hashFiles('firmware/platformio.ini') }}
+      - run: pip install platformio
+      - name: Build
+        working-directory: firmware
+        run: pio run -e link
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: |
+            firmware/.pio/build/link/firmware.bin
+            firmware/.pio/build/link/bootloader.bin
+            firmware/.pio/build/link/partitions.bin
+
+  kernel:
+    name: Kernel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build both kernels from 99retro/omega-de-kernel
+        run: sh tools/release.sh kernel && sha1sum kernel/*.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kernel
+          path: kernel/*.bin

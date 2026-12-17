@@ -16,9 +16,9 @@ from ui_page import langs, page  # noqa: E402
 NOW = int(time.time())
 BADGE = "https://media.retroachievements.org/Badge/%s.png"
 STATUS = {
-    "version": "0.2.0", "uptime": 5400, "time": NOW, "lang": "pt", "tz": "<-03>3", "memory": 92, "psram": 7210,
+    "version": "0.2.0", "uptime": 5400, "time": NOW, "lang": "en", "tz": "<-03>3", "memory": 92, "psram": 7210,
     "flash": {"used": 212, "total": 6912}, "agent": {"gap_us": 100},
-    "wifi": {"setup": False, "ssid": "CASA", "ip": "192.168.31.101", "rssi": -55, "mac": "C4:9E:7E:13:2B:2C"},
+    "wifi": {"setup": False, "ssid": "MyWiFi", "ip": "192.168.31.101", "rssi": -55, "mac": "C4:9E:7E:13:2B:2C"},
     "ra": {"status": "playing The Legend of Zelda: The Minish Cap", "user": "hudsonbrendon", "login": 0, "score": 4210,
            "game": "The Legend of Zelda: The Minish Cap", "header": "GBAZELDA MC", "key": "BZME00D8", "present": True,
            "need_hash": False, "loaded": True, "id": 2766, "icon": "https://media.retroachievements.org/Images/040395.png",
@@ -49,7 +49,7 @@ SAVES = {"busy": "", "progress": 100, "error": "", "games": [
 DRIVE = {"state": "on", "code": "", "url": "", "expires": 0, "account": "hudson@example.com", "folder": "GBA Link", "busy": "", "queued": 0,
          "last": "2026-12-17T05:10:00Z", "error": "", "fetched": "",
          "versions": [{"id": "x%d" % i, "name": "The Legend of Zelda - The Minish Cap 2026-12-17 0%d-10.sav" % (3 - i), "time": "2026-12-17T0%d:10:00Z" % (6 - i), "size": 8192} for i in range(3)]}
-LOG = "03:10:02 GBA Link 0.2.0 starting\n03:10:04 wifi: CASA, http://192.168.31.101/\n03:10:06 ra: logged in as hudsonbrendon\n03:10:09 ra: playing The Legend of Zelda: The Minish Cap\n03:10:09 ra: 12 of 66 achievements unlocked, watching 45 words\n03:11:09 saves: copy of BZME00D8, 8192 bytes\n03:11:12 drive: /saves/BZME00D8/1797477069.sav sent\n03:40:40 ra: UNLOCKED Kinstone Fusion: Fuse a Kinstone (5)\n"
+LOG = "03:10:02 GBA Link 0.2.0 starting\n03:10:04 wifi: MyWiFi, http://192.168.31.101/\n03:10:06 ra: logged in as hudsonbrendon\n03:10:09 ra: playing The Legend of Zelda: The Minish Cap\n03:10:09 ra: 12 of 66 achievements unlocked, watching 45 words\n03:11:09 saves: copy of BZME00D8, 8192 bytes\n03:11:12 drive: /saves/BZME00D8/1797477069.sav sent\n03:40:40 ra: UNLOCKED Kinstone Fusion: Fuse a Kinstone (5)\n"
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -72,7 +72,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(langs(ROOT).get(path[6:-5], "{}"))
         answers = {"/api/status": STATUS, "/api/achievements": ACH, "/api/library": LIB, "/api/played": PLAYED, "/api/saves": SAVES,
                    "/api/drive": DRIVE, "/api/discord": STATUS["discord"], "/api/mqtt": {"host": "192.168.31.10", "port": 1883, "user": "mqtt", "status": STATUS["mqtt"]},
-                   "/api/log": LOG, "/api/update": STATUS["update"], "/api/wifi/scan": [{"ssid": "CASA", "rssi": -55, "open": False}]}
+                   "/api/log": LOG, "/api/update": STATUS["update"], "/api/wifi/scan": [{"ssid": "MyWiFi", "rssi": -55, "open": False}]}
         if path in answers:
             return self.send(answers[path], "text/plain; charset=utf-8" if path == "/api/log" else "application/json")
         if path == "/api/saves/file":
