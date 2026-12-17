@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.8 — 2026-12-17
+
+- **The achievement box without blinks** (agent v7, no new kernel): the flag goes on and the pings start under one hold of the link (it blinked twice as it came on); the pings run with no gap while the box shows, at most ~0.45 ms apart, above the web and saves tasks on that core (a yield every 10 ms left 1.8 ms without a word, beat against the frame and blinked in pairs); on the way out, a block of the game's graphics it rewrote meanwhile stays as the game has it (putting back the copy from 4 s before showed Castlevania's streamed sprite tiles stale for frames). The log shows the pings' worst gap. Checked on the cartridge with Castlevania: one blink is left now and then, when the game updates its sprites after the last line the box can be copied on. An agent v8 that copied on any line but the box's own garbled the game's own sprites on the cartridge and was dropped (it is still recognised).
+
 ## 0.3.7 — 2026-12-17
 
 - **Agent v7** (`gba-link-kernel-1.03-v7-experimental.bin`): the box is copied only late in the VBlank (line 192 on). With v6 a copy could land while the box's lines were drawn and the box showed small tears (seen on the cartridge); it also cost the game CPU at the ~0.5 ms ping pace. v6 still works as before.
