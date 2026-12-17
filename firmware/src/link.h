@@ -11,8 +11,9 @@ void link_begin();
 // The agent answers with its magic. False when no patched game is running (or
 // the game owns the port).
 bool link_hello();
-// n <= LINK_MAX_RUN words at byte offsets (even) inside one 64 KiB page, read
-// and verified; repeated a few times when the agent dropped a word.
+// n <= LINK_MAX_RUN words at byte offsets (even) inside one 64 KiB page. Read
+// twice and only returned when both readings agree; repeated a few times when
+// the agent dropped a word or the readings differ.
 bool link_run(int page, const uint16_t *offsets, int n, uint16_t *out);
 // The agent's page for a GBA address, or -1 when it cannot be read.
 int link_page(uint32_t address);
@@ -21,3 +22,4 @@ bool link_read(uint32_t address, uint8_t *out, int len);
 
 extern uint32_t link_gap_us;                 // pause after each exchange: the agent's time to answer
 extern uint32_t link_words, link_repeats;    // words read, runs repeated
+extern uint32_t link_mismatches;             // pairs of readings that differed

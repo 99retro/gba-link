@@ -83,7 +83,7 @@ async function refresh(){
   $('user').textContent=ra.login==1?'Entrando...':ra.user?'Conectado como '+ra.user:ra.login==2?'Usuário ou senha não aceitos.':'Sem conta conectada.';
   $('login').hidden=!!ra.user||ra.login==1;
   $('logout').hidden=!ra.user;
-  $('link').textContent=ra.loaded?ra.words+' palavras vigiadas · '+ra.frame_ms+' ms por leitura · '+ra.frames+' avaliações ('+ra.aborted+' descartadas) · '+ra.link_repeats+' blocos repetidos':'';
+  $('link').textContent=ra.loaded?ra.words+' palavras vigiadas · '+ra.frame_ms+' ms por leitura · '+ra.frames+' avaliações ('+ra.aborted+' descartadas) · '+ra.link_repeats+' blocos repetidos · '+ra.link_mismatches+' leituras divergentes barradas':'';
   const log=$('log'),bottom=log.scrollTop+log.clientHeight>=log.scrollHeight-4;
   log.textContent=s.log;if(bottom)log.scrollTop=log.scrollHeight;
 }

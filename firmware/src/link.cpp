@@ -2,6 +2,7 @@
 
 #include "esp_cpu.h"
 #include "soc/gpio_struct.h"
+#include <algorithm>
 
 static const int SC = 11, SD = 12, SI = 13;     // GBA pin names, ESP32 GPIO numbers
 static const uint32_t BAUD = 115200;
@@ -13,7 +14,7 @@ static const uint32_t BAUD = 115200;
 #define STATUS_STATE 0xC001
 
 uint32_t link_gap_us = 100;
-uint32_t link_words, link_repeats;
+uint32_t link_words, link_repeats, link_mismatches;
 static uint32_t bit;                            // CPU cycles per bit
 
 static inline void lo(int p) { GPIO.out_w1tc = 1u << p; }
@@ -78,7 +79,9 @@ bool link_hello() {
     return xfer(STATUS_MAGIC) == MAGIC;
 }
 
-bool link_run(int page, const uint16_t *offsets, int n, uint16_t *out) {
+// One run: every READ served, by the agent's count. That does not prove the
+// words arrived intact (see link_run).
+static bool run_once(int page, const uint16_t *offsets, int n, uint16_t *out) {
     for (int tries = 0; tries < 5; tries++) {
         if (!idle()) return false;
         int rx[LINK_MAX_RUN + 3], k = 0;
@@ -98,6 +101,30 @@ bool link_run(int page, const uint16_t *offsets, int n, uint16_t *out) {
         if (rx[n + 2] < 0 && rx[0] < 0) return false;   // nobody there
         link_repeats++;
         if (tries >= 2) delay(17);              // let a frame go by
+    }
+    return false;
+}
+
+// The link has no checksum, and on a real console about one word in 2000 comes
+// back wrong (the answer shifted in time when the game held its interrupts off
+// at the wrong moment). One wrong bit is enough to "earn" an achievement, so a
+// run only counts when two readings in a row agree. The second goes in reverse
+// order: an error tied to the position in the run cannot repeat itself.
+bool link_run(int page, const uint16_t *offsets, int n, uint16_t *out) {
+    uint16_t order[LINK_MAX_RUN], a[LINK_MAX_RUN], b[LINK_MAX_RUN];
+    if (!run_once(page, offsets, n, a)) return false;
+    for (int pass = 0; pass < 6; pass++) {
+        bool reversed = !(pass & 1);
+        for (int i = 0; i < n; i++) order[i] = offsets[reversed ? n - 1 - i : i];
+        if (!run_once(page, order, n, b)) return false;
+        if (reversed)
+            for (int i = 0; i < n / 2; i++) std::swap(b[i], b[n - 1 - i]);
+        if (!memcmp(a, b, n * sizeof *a)) {
+            memcpy(out, b, n * sizeof *b);
+            return true;
+        }
+        link_mismatches++;
+        memcpy(a, b, n * sizeof *a);
     }
     return false;
 }

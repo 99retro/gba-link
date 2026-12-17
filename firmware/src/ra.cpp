@@ -445,7 +445,8 @@ String ra_json() {
                ",\"loaded\":" + json((bool)game_loaded) + ",\"unlocked\":" + String(unlocked) + ",\"total\":" + String(total) +
                ",\"last_unlock\":" + json(last_unlock) + ",\"words\":" + String(wanted) + ",\"frame_ms\":" + String(frame_ms) +
                ",\"frames\":" + String(frames) + ",\"aborted\":" + String(aborted_frames) + ",\"link_words\":" +
-               String(link_words) + ",\"link_repeats\":" + String(link_repeats) + "}";
+               String(link_words) + ",\"link_repeats\":" + String(link_repeats) + ",\"link_mismatches\":" +
+               String(link_mismatches) + "}";
     xSemaphoreGive(state_lock);
     return s;
 }
