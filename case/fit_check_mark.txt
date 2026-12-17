@@ -1,0 +1,40 @@
+outer size        38.30 x 69.10 x 10.50 mm (+1.0 raised face)
+board bay         28.70 x 65.10 mm, floor->lid 6.90 mm; cable channel beside it on the J1 side
+board             27.94 x 57.15 PCB, 63.50 with antenna, 1.6+3.26 tall
+clearance width   0.38 per side | front 0.5 (socket face 0.20) | rear stop 0.4 | antenna tip 1.10
+clearance height  under PCB 1.6 | above tallest part 0.44 (the lid holds the board down, as on the siblings)
+walls             side 2.0 | floor 1.6 | lid 2.0 (1.2 over the wire channel)
+USB bay           24.86 wide x 5.82 (open above), z 2.68..open; socket centres x=+-5.93, z=6.43
+wired pins        J1 at x=-12.7: GND pin 22 y=4.41, GPIO13 (SI) pin 19 y=12.03, GPIO12 (SD) pin 18 y=14.56, GPIO11 (SC) pin 17 y=17.10
+  headroom        PCB top to lid over the pins 4.50 mm (wire channel x -14.6..-10.8, the lid's whole length); elsewhere 3.70
+cable channel     x -19.95..-15.55 (4.4 wide), floor z 3.90, from the USB end wall to the antenna end; divider 1.2 from y 22.0
+  exit            round, dia 4.3 through the antenna end, centre x=-17.75 z=6.05 (cable 4.0: 0.15 per side, 0.55 under the lid)
+  strain relief   3 ribs at y 30.0, 38.0, 46.0, alternate sides, reach 1.2 -> the cable snakes 1.00 mm sideways at each; the lid keeps it from lifting out
+lid               top face 34.20 x 64.05, slides in from the USB end, clearance 0.1/side
+variant           mark
+face              x -10.80..5.20, y 24.58..56.58, block 1.0 mm, 1.0 mm proud; 2.22 mm clear of the light hole; mark 32.0 x 16.0
+mesh base         volume   8.490 cm3  non-manifold edges 0  bbox [(-21.95, 16.35), (0.0, 69.1), (0.0, 10.5)]
+mesh lid          volume   3.755 cm3  non-manifold edges 0  bbox [(-20.6, 15.0), (3.0, 67.45), (8.5, 10.5)]
+mesh board        volume   4.167 cm3  non-manifold edges 0  bbox [(-13.97, 13.97), (2.2, 66.0), (3.2, 8.06)]
+mesh wiring       volume   0.064 cm3  non-manifold edges 0  bbox [(-13.7, -11.7), (3.4, 18.1), (4.79, 8.8)]
+mesh cable        volume   0.929 cm3  non-manifold edges 0  bbox [(-19.75, -15.75), (20.0, 94.1), (3.95, 7.95)]
+mesh rib          volume   0.019 cm3  non-manifold edges 0  bbox [(-20.45, -18.75), (28.5, 31.5), (3.8, 8.3)]
+mesh rib          volume   0.019 cm3  non-manifold edges 0  bbox [(-16.75, -15.05), (36.5, 39.5), (3.8, 8.3)]
+mesh rib          volume   0.019 cm3  non-manifold edges 0  bbox [(-20.45, -18.75), (44.5, 47.5), (3.8, 8.3)]
+mesh logo_body    volume   0.304 cm3  non-manifold edges 0  bbox [(-10.8, 0.2), (24.58, 56.58), (10.1, 11.5)]
+mesh logo_pink    volume   0.050 cm3  non-manifold edges 0  bbox [(-7.8, 5.2), (25.58, 47.58), (10.1, 11.5)]
+mesh logo_light   volume   0.004 cm3  non-manifold edges 0  bbox [(-4.8, -2.8), (44.58, 46.58), (10.1, 11.5)]
+overlap base/lid    0.0604 mm3
+overlap base/board  0.0000 mm3
+overlap lid/board   0.0000 mm3
+overlap base/wiring 0.0000 mm3
+overlap lid/wiring  0.0000 mm3 seated; sliding: 0 0.000, 1 0.000, 2 0.000, 3 0.000, 5 0.000, 8 0.000, 20 0.000, 40 0.000, 60 0.000, 70 0.000
+overlap base/cable  0.0000 mm3 (base without ribs: channel and exit are clear for a straight 4.0 cable)
+overlap lid/cable   0.0000 mm3 seated; sliding: 0 0.000, 1 0.000, 2 0.000, 3 0.000, 5 0.000, 8 0.000, 20 0.000, 40 0.000, 60 0.000, 70 0.000
+overlap ribs/cable  13.7 mm3 (wanted: that is the zig-zag the cable bends around)
+overlap base/face   0.0000 mm3
+overlap face/face   0.0000 mm3 (colour bodies do not overlap)
+mesh base+ribs     volume   8.525 cm3  non-manifold edges 0
+overlap base/lid with ribs 0.0604 mm3
+lid slide check   interference mm3 with the lid pulled out by: 0 mm 0.060, 1 mm 1.316, 2 mm 2.028, 3 mm 2.149, 5 mm 1.951, 8 mm 0.000, 20 mm 0.000, 40 mm 0.000, 60 mm 0.000, 70 mm 0.000
+                  (only the two teeth touch, over the last ~8 mm of travel - the arms flex there; ~0 when seated = click)

@@ -1,0 +1,7 @@
+Bambu Studio 02.09.02.62, A1 0.4 nozzle, 0.20mm Standard, Generic PLA, no supports
+base.stl                      27m50s   9.46 g  0 filament changes  warning: none
+lid-buttons.stl               17m26s   4.68 g  0 filament changes  warning: none
+lid-mark.stl                  18m11s   4.80 g  0 filament changes  warning: none
+base + lid-buttons            38m08s  14.08 g  0 filament changes  warning: none
+multicolour/buttons (4 col.)  61m26s  18.70 g  13 filament changes  warning: none
+multicolour/mark (4 col.)     78m12s  22.23 g  21 filament changes  warning: none
