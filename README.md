@@ -36,7 +36,7 @@
 - **microSD manager** on the [site](https://99retro.github.io/gba-link/roms.html): games with their save type and save, add/rename/delete, back up and replace saves, all in the browser.
 - **Play history** and favourites, **Home Assistant** through MQTT discovery, a **status LED** on the board, an optional **password** for the page, the running game's **Wikipedia summary** on Home, **cheats** per game (CodeBreaker without encryption, address:value).
 - **Updates** from GitHub releases with one click (or by themselves, never while a game runs).
-- **Experimental** (kernel agent v3-v6): restart the game, go back to the EZ-Flash menu (checked on the cartridge with v3); put a save copy back into the cartridge (v4 on, checked on the cartridge); a box with the achievement at the top of the GBA's screen (v6; v4 and v5 flash the screen).
+- **Experimental** (kernel agent v3-v7): restart the game, go back to the EZ-Flash menu (checked on the cartridge with v3); put a save copy back into the cartridge (v4 on, checked on the cartridge); a box with the achievement at the top of the GBA's screen (v6 on, cleanest with v7; v4 and v5 flash the screen).
 
   ![The achievement notice, in mGBA](docs/img/notice-mgba.png)
 
@@ -83,7 +83,7 @@ Wire colours differ between cables: find each pin with a multimeter before you s
 | File | Agent | Status |
 |---|---|---|
 | `gba-link-kernel-1.03.bin` | v2: reads memory | tested on the cartridge |
-| `gba-link-kernel-1.03-v6-experimental.bin` | v6: also writes memory, resets the game, draws the achievement notice | resets and writes checked on the cartridge (v3/v4); the notice tested in mGBA |
+| `gba-link-kernel-1.03-v7-experimental.bin` | v7: also writes memory, resets the game, draws the achievement notice | resets and writes checked on the cartridge (v3/v4); the notice tested in mGBA |
 
 Why v4: on the cartridge, with *Castlevania: Aria of Sorrow* (a game that holds the link interrupt back), a v3 byte served late landed one place off, sometimes in a run already checked, and the game stopped answering. In v4 each byte names the low 4 bits of its address and the agent refuses it when they don't match. The Link refuses to put a save back with v3.
 

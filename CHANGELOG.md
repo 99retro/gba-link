@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.7 — 2026-12-17
+
+- **Agent v7** (`gba-link-kernel-1.03-v7-experimental.bin`): the box is copied only late in the VBlank (line 192 on). With v6 a copy could land while the box's lines were drawn and the box showed small tears (seen on the cartridge); it also cost the game CPU at the ~0.5 ms ping pace. v6 still works as before.
+
 ## 0.3.6 — 2026-12-17
 
 - **The badge in the achievement box** (agent v6, no new kernel): the Link fetches the achievement's badge from RetroAchievements, shrinks it to 16x16 and draws it at the box's left in the 12 colours it uses most (the box's own palette has 13 free); 13 characters a line beside it. The box is drawn again about every 0.5 ms while it shows (it flickered at one word per 1.5-2 ms) and leaves in one step, through one byte of the flag (sliding it up moved the four sprites one byte at a time and tore them for a frame). `POST /api/diag/flash` takes `badge=` (a badge number) to try it. Seen in mGBA; sent to the cartridge.
