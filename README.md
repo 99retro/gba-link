@@ -108,6 +108,8 @@ A release is a tag: `git tag v0.2.0 && git push --tags` builds everything and pu
 - Google Drive and Discord log in with codes (no password typed on the Link), through the 99retro apps.
 - Not affiliated with Nintendo, EZ-Flash or RetroAchievements.
 
+What comes next: [ROADMAP.md](ROADMAP.md).
+
 ## Prior art
 
 - [CanoFlash](https://hackaday.io/project/206669-canoflash-online-multiplayer-for-original-gba): an ESP32-S3 on the link port for online multiplayer in homebrew games built with its SDK.
