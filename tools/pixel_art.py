@@ -223,7 +223,7 @@ def cart_big():
 
 
 # The flags of the page's languages, 16 by 11 inside an outline (SAROO Link's).
-RED, WHITE, YELLOW, GREEN, NAVY = "#d52b1e", "#f4f4f8", "#ffcc00", "#009b3a", "#012169"
+RED, WHITE, YELLOW, GREEN, NAVY, SKY = "#d52b1e", "#f4f4f8", "#ffcc00", "#009b3a", "#012169", "#0d5eaf"
 
 
 def flag(draw):
@@ -235,6 +235,20 @@ def flag(draw):
         for i in range(16):
             a.dot(i + 1, j + 1, f.px[j][i])
     return a
+
+
+def stripes(colours, across=False):
+    """Even bands: across=True is vertical ones (left to right), else top to bottom."""
+    def draw(f):
+        n = len(colours)
+        for k, c in enumerate(colours):
+            if across:
+                x0, x1 = round(16 * k / n), round(16 * (k + 1) / n)
+                f.rect(x0, 0, x1 - x0, 11, c)
+            else:
+                y0, y1 = round(11 * k / n), round(11 * (k + 1) / n)
+                f.rect(0, y0, 16, y1 - y0, c)
+    return draw
 
 
 def fill_where(f, test, c):
@@ -260,7 +274,42 @@ def britain(f):
     f.rect(0, 5, 16, 1, RED); f.rect(7, 0, 2, 11, RED)
 
 
-FLAGS = {"pt": brazil, "en": britain}
+def spain(f):
+    f.rect(0, 0, 16, 11, RED); f.rect(0, 3, 16, 5, YELLOW)
+
+
+def sweden(f):
+    f.rect(0, 0, 16, 11, SKY); f.rect(0, 4, 16, 3, YELLOW); f.rect(4, 0, 3, 11, YELLOW)
+
+
+def greece(f):
+    for j in range(11):
+        f.rect(0, j, 16, 1, SKY if j % 2 == 0 else WHITE)
+    f.rect(0, 0, 6, 5, SKY); f.rect(0, 2, 6, 1, WHITE); f.rect(2, 0, 1, 5, WHITE)
+
+
+def japan(f):
+    f.rect(0, 0, 16, 11, WHITE); f.oval(7.5, 5, 3.2, 3.2, "#bc002d")
+
+
+def china(f):
+    f.rect(0, 0, 16, 11, "#de2910")
+    f.rows(1, 1, ["..#..", "#####", ".###.", "#...#"], {"#": YELLOW})
+    for x, y in ((7, 1), (8, 3), (8, 5), (7, 7)):
+        f.dot(x, y, YELLOW)
+
+
+def taiwan(f):
+    f.rect(0, 0, 16, 11, "#fe0000"); f.rect(0, 0, 8, 6, "#000095")
+    f.rows(1, 0, ["..#..", "#####", ".###.", "#####", "..#.."], {"#": WHITE})
+    f.dot(3, 2, "#000095")
+
+
+FLAGS = {"pt": brazil, "en": britain, "es": spain, "fr": stripes(["#0055a4", WHITE, "#ef4135"], True),
+         "de": stripes(["#000000", "#dd0000", YELLOW]), "it": stripes(["#009246", WHITE, "#ce2b37"], True),
+         "pl": stripes([WHITE, "#dc143c"]), "ro": stripes(["#002b7f", "#fcd116", "#ce1126"], True), "sv": sweden,
+         "el": greece, "ru": stripes([WHITE, "#0039a6", "#d52b1e"]), "ja": japan, "zh": china, "zh-Hant": taiwan}
+
 
 SPRITES = {"logo": mark, "a": lambda: button("a"), "b": lambda: button("b"), "caret": caret, "nocover": cart_big,
            "home": icon_console, "trophy": icon_trophy, "cart": icon_cart, "save": icon_save, "net": icon_net, "system": icon_gear,
@@ -279,9 +328,16 @@ def sprites_css():
                                              for name, draw in SPRITES.items()) + "}/*</sprites>*/"
 
 
+def docs_css():
+    """The site's sprites: the mark, the caret and the flags, for its language key (docs/kit.css)."""
+    keep = ["logo", "caret", "a", "b"] + ["flag-" + c for c in FLAGS]
+    return ("/* drawn by tools/pixel_art.py */\n:root{" + "".join("--px-%s:url(data:image/png;base64,%s);" % (n, base64.b64encode(SPRITES[n]().png()).decode())
+                                                              for n in keep) + "}\n").encode()
+
+
 def outputs():
     m = mark()
-    return {"brand/logo-mark.png": m.png(16), "brand/logo-mark.svg": m.svg(8), "docs/icon.png": m.png(2),
+    return {"docs/sprites.css": docs_css(),"brand/logo-mark.png": m.png(16), "brand/logo-mark.svg": m.svg(8), "docs/icon.png": m.png(2),
             "docs/brand/logo-mark.svg": m.svg(8), "docs/brand/logo-mark.png": m.png(16)}
 
 

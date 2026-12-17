@@ -1,0 +1,29 @@
+/* The site's kit (kit.js), as on the Link's own page: the language key and the question box. */
+.pick{position:relative}
+.pick .tool{display:flex;align-items:center;gap:10px;min-width:190px;font:22px "Jersey 15",monospace;color:var(--paper);background:var(--bezel);border:0;
+  padding:4px 10px 5px;cursor:pointer;box-shadow:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink)}
+.lflag{flex:none;width:36px;height:26px;background:0 0/100% 100%;image-rendering:pixelated}
+.caret{flex:none;width:15px;height:9px;margin-left:auto;background:var(--px-caret) 0 0/100% 100%;image-rendering:pixelated}
+.pick-list{position:absolute;z-index:20;right:0;top:calc(100% + 10px);min-width:100%;width:max-content;max-height:min(70vh,560px);overflow-y:auto;
+  display:grid;gap:2px;padding:6px;background:var(--bezel);
+  box-shadow:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink),6px 6px 0 4px rgba(20,18,31,.45)}
+.pick-list[hidden]{display:none}
+.pick-list button{display:flex;align-items:center;gap:10px;background:none;border:0;padding:3px 8px;color:var(--paper);font:22px "Jersey 15",monospace;text-align:left;cursor:pointer}
+.pick-list button:hover,.pick-list button:focus-visible{background:#5b4fb4;outline:0}
+.pick-list button[aria-checked=true]{color:var(--pink)}
+@media(max-width:600px){.pick .tool{min-width:0}.pick .tool span{display:none}}
+#ask{border:0;margin:auto;padding:16px;width:min(520px,calc(100vw - 24px));color:var(--paper);background:var(--bezel);
+  box-shadow:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink),10px 10px 0 4px rgba(20,18,31,.5)}
+#ask::backdrop{background:rgba(20,18,31,.78)}
+#ask h2{display:flex;align-items:center;gap:10px;margin:0 0 10px;font:400 28px "Jersey 15",monospace;color:var(--glacier)}
+#ask h2:before{content:"";width:12px;height:12px;background:var(--pink);box-shadow:0 0 0 2px var(--ink)}
+#ask p{margin:0 0 14px;font-size:22px;color:var(--paper);white-space:pre-line}
+#ask input{width:100%;margin:0 0 16px;font:22px "VT323",monospace;color:var(--paper);background:var(--ink);border:0;padding:6px 10px;outline:0;
+  box-shadow:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink)}
+#ask input:focus{box-shadow:0 0 0 4px var(--pink)}
+#ask input[hidden]{display:none}
+#ask .keys{display:flex;gap:12px;justify-content:flex-end}
+#ask .btn{font:24px "Jersey 15",monospace;color:var(--paper);background:var(--fuchsia);border:0;padding:5px 14px 7px;cursor:pointer;
+  box-shadow:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink),inset 0 -4px 0 rgba(0,0,0,.3)}
+#ask .btn.b{background:#6a64a0}
+html.wait body{visibility:hidden}

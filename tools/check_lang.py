@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Every text of docs/index.html and docs/privacy.html has a translation in each docs/lang/<code>.json, with the same HTML in it.
+"""Every text of docs/index.html, privacy.html and roms.html has a translation in each docs/lang/<code>.json, with the same HTML in it.
 
     python3 tools/check_lang.py          checks, and rewrites docs/lang/en.json from the pages
 """
@@ -7,7 +7,7 @@ import json, pathlib, re, sys
 
 docs = pathlib.Path(__file__).resolve().parent.parent / "docs"
 english = {}
-for name in ("index.html", "privacy.html"):
+for name in ("index.html", "privacy.html", "roms.html"):
     page = (docs / name).read_text()
     for m in re.finditer(r'<(\w+)([^>]*?)data-i="([^"]+)"([^>]*)>(.*?)</\1>', page, re.S):
         english[m.group(3)] = m.group(5).strip()

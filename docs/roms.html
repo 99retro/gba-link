@@ -7,8 +7,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#4b3f9e">
-<title>GBA Link: microSD manager</title>
+<title data-i="rm_title">GBA Link: microSD manager</title>
 <link rel="icon" href="icon.png" type="image/png">
+<link rel="stylesheet" href="sprites.css">
+<link rel="stylesheet" href="kit.css">
+<script src="kit.js"></script>
 <style>
 @font-face{font-family:"Jersey 15";src:url(fonts/jersey15.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"VT323";src:url(fonts/vt323.woff2) format("woff2");font-display:swap}
@@ -16,15 +19,14 @@
   --edge:0 calc(-1*var(--px)) 0 0 var(--ink),0 var(--px) 0 0 var(--ink),calc(-1*var(--px)) 0 0 0 var(--ink),var(--px) 0 0 0 var(--ink)}
 *{box-sizing:border-box}
 html{background:var(--shell)}
-body{margin:0;color:var(--paper);font:20px/1.3 "VT323",ui-monospace,monospace;
+body{margin:0;min-height:100vh;color:var(--paper);font:20px/1.3 "VT323",ui-monospace,monospace;
   background:radial-gradient(circle at 2px 2px,rgba(20,18,31,.22) 1.2px,transparent 1.6px) 0 0/12px 12px,linear-gradient(var(--shell),var(--shell2));background-attachment:fixed}
 a{color:var(--glacier)}
 .screen{max-width:1080px;margin:0 auto;padding:16px}
 header{display:flex;align-items:center;gap:14px;margin-bottom:24px;flex-wrap:wrap}
 header img{width:72px;image-rendering:pixelated;filter:drop-shadow(4px 4px 0 var(--ink))}
 header a.home{font:44px/.9 "Jersey 15",monospace;color:var(--paper);text-decoration:none;text-shadow:4px 4px 0 var(--ink)}
-header .sub{flex:1;color:var(--dim)}
-select{font:inherit;background:var(--ink);color:var(--paper);border:0;padding:4px 8px;box-shadow:var(--edge)}
+header .sub{flex:1;min-width:0;color:var(--dim)}
 .panel{background:var(--bezel);padding:16px 20px 20px;margin-bottom:24px;box-shadow:var(--edge),8px 8px 0 4px rgba(20,18,31,.35)}
 h1,h2{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:400 32px "Jersey 15",monospace;color:var(--glacier)}
 h1:before,h2:before{content:"";flex:none;width:12px;height:12px;background:var(--pink);box-shadow:0 0 0 2px var(--ink)}
@@ -50,49 +52,57 @@ input[type=search]{font:inherit;width:100%;background:var(--ink);color:var(--pap
 <header>
   <img src="brand/logo-mark.svg" alt="">
   <a class="home" href="./">GBA LINK</a>
-  <span class="sub" data-t="sub">microSD manager</span>
-  <select id="lang" aria-label="Language"><option value="en">English</option><option value="pt">Português</option></select>
+  <span class="sub" data-i="rm_sub">microSD manager</span>
+  <div id="lang" translate="no"></div>
 </header>
 
 <div class="panel">
-  <h1 data-t="title">The EZ-Flash's microSD</h1>
-  <p data-t="intro">Put the card in this computer and open it here: see every game with its save type and its save, add games, rename or delete them, back up and put back saves. All of it happens on this computer; nothing is uploaded. In the window, go into the card and press Select (Chrome refuses the card picked straight from the sidebar).</p>
-  <div id="nofs" class="warn" hidden data-t="nofs">This page needs Chrome or Edge on a computer (File System Access API).</div>
+  <h1 data-i="rm_head">The EZ-Flash's microSD</h1>
+  <p data-i="rm_intro">Put the card in this computer and open it here: see every game with its save type and its save, add games, rename or delete them, back up and put back saves. All of it happens on this computer; nothing is uploaded. In the window, go into the card and press Select (Chrome refuses the card picked straight from the sidebar).</p>
+  <div id="nofs" class="warn" hidden data-i="rm_nofs">This page needs Chrome or Edge on a computer (File System Access API).</div>
   <div class="bar">
-    <button class="b" id="open" data-t="open">Open the microSD</button>
-    <button class="b alt" id="add" disabled data-t="add">Add games</button>
-    <button class="b alt" id="backup" disabled data-t="backup">Back up every save</button>
+    <button class="b" id="open" data-i="rm_open">Open the microSD</button>
+    <button class="b alt" id="add" disabled data-i="rm_add">Add games</button>
+    <button class="b alt" id="backup" disabled data-i="rm_backup">Back up every save</button>
   </div>
   <p id="summary"></p>
 </div>
 
 <div class="panel" id="games" hidden>
-  <h2 data-t="games">Games</h2>
-  <input type="search" id="find" placeholder="Search">
-  <table><thead><tr><th data-t="c-game">Game</th><th data-t="c-code">Code</th><th data-t="c-save">Save</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+  <h2 data-i="rm_games">Games</h2>
+  <input type="search" id="find" placeholder="Search" aria-label="Search">
+  <table><thead><tr><th data-i="rm_c_game">Game</th><th data-i="rm_c_code">Code</th><th data-i="rm_c_save">Save</th><th></th></tr></thead><tbody id="rows"></tbody></table>
 </div>
 
-<div class="panel"><h2 data-t="log">What happened</h2><div id="log">—</div>
-<p data-t="notes">Saves live in SAVER/, named like the game's file with .sav: the EZ-Flash writes them there when you turn the console off after playing. Before a save is replaced, the old one is kept as SAVER/&lt;game&gt;.sav.bak.</p></div>
+<div class="panel"><h2 data-i="rm_log">What happened</h2><div id="log">—</div>
+<p data-i="rm_notes">Saves live in SAVER/, named like the game's file with .sav: the EZ-Flash writes them there when you turn the console off after playing. Before a save is replaced, the old one is kept as SAVER/&lt;game&gt;.sav.bak.</p></div>
 </div>
 
+<div hidden id="words">
+<span data-i="rm_summary">%s games · %s with a save · %s MB</span>
+<span data-i="rm_nosave">no save</span>
+<span data-i="rm_rename">Rename</span>
+<span data-i="rm_del">Delete</span>
+<span data-i="rm_get">Download save</span>
+<span data-i="rm_put">Replace save</span>
+<span data-i="rm_askname">New file name:</span>
+<span data-i="rm_askdel">Delete %s? Its save stays in SAVER.</span>
+<span data-i="rm_done">done</span>
+<span data-i="rm_backedup">%s saves copied to %s</span>
+<span data-i="rm_added">%s added to %s</span>
+<span data-i="rm_where">Folder on the card (empty = top):</span>
+<span data-i="rm_unknown">unknown type</span>
+<span data-i="rm_search">Search</span>
+<span data-i="rm_ok">OK</span>
+<span data-i="rm_cancel">Cancel</span>
+<span data-i="rm_ask">Are you sure?</span>
+</div>
 <script>
-const TEXT={pt:{sub:"gerenciador do microSD",title:"O microSD do EZ-Flash",
-intro:"Coloque o cartão neste computador e abra aqui: veja cada jogo com o tipo de save e o save, adicione jogos, renomeie ou apague, faça backup dos saves e coloque de volta. Tudo acontece neste computador; nada é enviado. Na janela, entre no cartão e clique em Selecionar (o Chrome recusa o cartão escolhido direto na barra lateral).",
-nofs:"Esta página precisa do Chrome ou do Edge num computador (File System Access API).",open:"Abrir o microSD",add:"Adicionar jogos",backup:"Backup de todos os saves",
-games:"Jogos","c-game":"Jogo","c-code":"Código","c-save":"Save",log:"O que aconteceu",
-notes:"Os saves ficam em SAVER/, com o nome do arquivo do jogo e .sav: o EZ-Flash grava ali quando você desliga o console depois de jogar. Antes de trocar um save, o antigo fica como SAVER/&lt;jogo&gt;.sav.bak.",
-summary:"%s jogos · %s com save · %s MB",nosave:"sem save",rename:"Renomear",del:"Apagar",get:"Baixar save",put:"Trocar save",
-askname:"Novo nome do arquivo:",askdel:"Apagar %s? O save fica em SAVER.",done:"pronto",backedup:"%s saves copiados para %s",added:"%s adicionado em %s",where:"Pasta de destino no cartão (vazio = raiz):",unknown:"tipo desconhecido",search:"Buscar"}};
-let lang=localStorage.getItem("lang")||((navigator.language||"en").slice(0,2)=="pt"?"pt":"en");
-const T=(k,...a)=>{let s=(lang!="en"&&TEXT[lang]&&TEXT[lang][k])||EN[k]||k;for(const x of a)s=s.replace("%s",x);return s};
-const EN={summary:"%s games · %s with a save · %s MB",nosave:"no save",rename:"Rename",del:"Delete",get:"Download save",put:"Replace save",
-askname:"New file name:",askdel:"Delete %s? Its save stays in SAVER.",done:"done",backedup:"%s saves copied to %s",added:"%s added to %s",where:"Folder on the card (empty = top):",unknown:"unknown type",search:"Search"};
-document.querySelectorAll("[data-t]").forEach(e=>EN[e.dataset.t]=e.innerHTML);
+const T=(k,...a)=>{let e=document.querySelector('[data-i="rm_'+k+'"]'),s=e?e.innerHTML.replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&"):k;for(const x of a)s=s.replace("%s",x);return s};
+const say=(text,value)=>ask(text,{title:T("ask"),ok:T("ok"),cancel:T("cancel"),value});
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
-function paint(){document.documentElement.lang=lang=="pt"?"pt-BR":"en";$("lang").value=lang;
-  document.querySelectorAll("[data-t]").forEach(e=>e.innerHTML=T(e.dataset.t));$("find").placeholder=T("search");draw()}
-$("lang").onchange=e=>{lang=e.target.value;localStorage.setItem("lang",lang);paint()};
+langKey($("lang"),LANGUAGE,()=>location.search?location.search="":location.reload());
+langLoad(()=>{$("find").placeholder=T("search");draw()});
 function log(s){const l=$("log");l.textContent=(l.textContent=="—"?"":l.textContent+"\n")+new Date().toLocaleTimeString()+"  "+s;l.scrollTop=1e9}
 
 let root=null,saver=null,GAMES=[],TABLE={};
@@ -118,9 +128,9 @@ function draw(){if(!root)return;const q=$("find").value.toLowerCase(),mb=GAMES.r
     const t=TABLE[g.code],save=t?t[0]:"";return'<tr><td class="name">'+esc(g.name)+"<small>"+esc(g.path||"/")+(t?" · "+esc(t[1]):"")+"</small></td>"+
     '<td><span class="tag">'+esc(g.key)+"</span></td><td>"+(save?'<span class="tag">'+save+"</span>":'<span class="tag no">'+T("unknown")+"</span>")+
     (g.save?'<span class="tag ok">'+(g.save.size/1024).toFixed(g.save.size<1024?1:0)+" KB</span>":'<span class="tag no">'+T("nosave")+"</span>")+"</td><td>"+
-    (g.save?'<button class="b mini alt" data-a="get" data-i="'+i+'">'+T("get")+"</button>":"")+
-    '<button class="b mini alt" data-a="put" data-i="'+i+'">'+T("put")+'</button><button class="b mini alt" data-a="rename" data-i="'+i+'">'+T("rename")+
-    '</button><button class="b mini x" data-a="del" data-i="'+i+'">'+T("del")+"</button></td></tr>"}).join("")}
+    (g.save?'<button class="b mini alt" data-a="get" data-n="'+i+'">'+T("get")+"</button>":"")+
+    '<button class="b mini alt" data-a="put" data-n="'+i+'">'+T("put")+'</button><button class="b mini alt" data-a="rename" data-n="'+i+'">'+T("rename")+
+    '</button><button class="b mini x" data-a="del" data-n="'+i+'">'+T("del")+"</button></td></tr>"}).join("")}
 $("find").oninput=draw;
 
 async function copy(file,dir,name){const w=await (await dir.getFileHandle(name,{create:true})).createWritable();await w.write(file);await w.close()}
@@ -129,22 +139,21 @@ async function folder(path){let d=root;for(const p of path.split("/").filter(Boo
 
 $("open").onclick=async()=>{try{root=await window.showDirectoryPicker({id:"ezflash",mode:"readwrite"});log(root.name);await scan()}catch(e){if(e.name!="AbortError")log(e.message)}};
 $("add").onclick=async()=>{try{const hs=await window.showOpenFilePicker({multiple:true,types:[{description:"GBA",accept:{"application/octet-stream":[".gba"]}}]});
-  const where=prompt(T("where"),(GAMES[0]&&GAMES[0].path)||"");if(where===null)return;const d=await folder(where);
+  const where=await say(T("where"),(GAMES[0]&&GAMES[0].path)||"");if(where===null)return;const d=await folder(where);
   for(const h of hs){const f=await h.getFile();await copy(f,d,f.name);log(T("added",f.name,where||"/"))}await scan()}catch(e){if(e.name!="AbortError")log(e.message)}};
 $("backup").onclick=async()=>{try{const dest=await window.showDirectoryPicker({id:"saves",mode:"readwrite"});
   const d=await dest.getDirectoryHandle("GBA saves "+new Date().toISOString().slice(0,10),{create:true});let n=0;
   for(const g of GAMES)if(g.save){await copy(g.save,d,g.save.name);n++}log(T("backedup",n,dest.name+"/"+d.name))}catch(e){if(e.name!="AbortError")log(e.message)}};
-$("rows").onclick=async e=>{const b=e.target.closest("button");if(!b)return;const g=GAMES[b.dataset.i],a=b.dataset.a,sav=g.name.replace(/\.gba$/i,".sav");
+$("rows").onclick=async e=>{const b=e.target.closest("button");if(!b)return;const g=GAMES[b.dataset.n],a=b.dataset.a,sav=g.name.replace(/\.gba$/i,".sav");
   try{
     if(a=="get")download(g.save,sav);
     if(a=="put"){const [h]=await window.showOpenFilePicker({types:[{description:"Save",accept:{"application/octet-stream":[".sav",".srm"]}}]});
       if(g.save)await copy(g.save,saver,sav+".bak");await copy(await h.getFile(),saver,sav);log(sav+": "+T("done"))}
-    if(a=="rename"){const n=prompt(T("askname"),g.name);if(!n||n==g.name)return;const to=/\.gba$/i.test(n)?n:n+".gba";
+    if(a=="rename"){const n=await say(T("askname"),g.name);if(!n||n==g.name)return;const to=/\.gba$/i.test(n)?n:n+".gba";
       await copy(await g.h.getFile(),g.dir,to);await g.dir.removeEntry(g.name);
       if(g.save){await copy(g.save,saver,to.replace(/\.gba$/i,".sav"));await saver.removeEntry(sav)}log(g.name+" → "+to)}
-    if(a=="del"){if(!confirm(T("askdel",g.name)))return;await g.dir.removeEntry(g.name);log(g.name+": "+T("done"))}
+    if(a=="del"){if(!await say(T("askdel",g.name)))return;await g.dir.removeEntry(g.name);log(g.name+": "+T("done"))}
     await scan()}catch(err){if(err.name!="AbortError")log(err.message)}};
-paint();
 </script>
 </body>
 </html>

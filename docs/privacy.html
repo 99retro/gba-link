@@ -8,11 +8,9 @@
 <meta name="theme-color" content="#4b3f9e">
 <title data-i="pv_title">GBA Link: privacy</title>
 <link rel="icon" href="icon.png" type="image/png">
-<script>
-var LANGUAGES={en:"English",pt:"Português"},LANGUAGE="en";
-try{var q=new URLSearchParams(location.search).get("lang"),s=localStorage.getItem("lang");
-  LANGUAGE=LANGUAGES[q]?q:LANGUAGES[s]?s:(navigator.languages||[navigator.language||"en"]).map(function(l){return l.toLowerCase().slice(0,2)}).filter(function(l){return LANGUAGES[l]})[0]||"en"}catch(e){}
-if(LANGUAGE!=="en"){var r=document.documentElement;r.lang={pt:"pt-BR"}[LANGUAGE]||LANGUAGE;r.setAttribute("translate","no");r.classList.add("wait")}</script>
+<link rel="stylesheet" href="sprites.css">
+<link rel="stylesheet" href="kit.css">
+<script src="kit.js"></script>
 <style>
 @font-face{font-family:"Jersey 15";src:url(fonts/jersey15.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"VT323";src:url(fonts/vt323.woff2) format("woff2");font-display:swap}
@@ -20,7 +18,6 @@ if(LANGUAGE!=="en"){var r=document.documentElement;r.lang={pt:"pt-BR"}[LANGUAGE]
   --edge:0 calc(-1*var(--px)) 0 0 var(--ink),0 var(--px) 0 0 var(--ink),calc(-1*var(--px)) 0 0 0 var(--ink),var(--px) 0 0 0 var(--ink)}
 *{box-sizing:border-box}
 html{background:var(--shell)}
-html.wait body{visibility:hidden}
 body{margin:0;color:var(--paper);font:21px/1.3 "VT323",ui-monospace,monospace;
   background:radial-gradient(circle at 2px 2px,rgba(20,18,31,.22) 1.2px,transparent 1.6px) 0 0/12px 12px,linear-gradient(var(--shell),var(--shell2));background-attachment:fixed}
 a{color:var(--glacier)}a:hover{color:var(--paper)}
@@ -53,14 +50,7 @@ code{font:500 .8em ui-monospace,Menlo,monospace;background:var(--ink);padding:1p
 </main>
 </div>
 <script>
-(function(){
-  var root=document.documentElement;function done(){root.classList.remove("wait")}
-  if(LANGUAGE==="en")return;
-  setTimeout(done,2500);
-  fetch("lang/"+LANGUAGE+".json").then(function(r){return r.json()}).then(function(t){
-    document.querySelectorAll("[data-i]").forEach(function(e){var v=t[e.dataset.i];if(v)e.innerHTML=v});done();
-  }).catch(done);
-})();
+langLoad();
 </script>
 </body>
 </html>

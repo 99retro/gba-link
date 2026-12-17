@@ -15,12 +15,9 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://99retro.github.io/gba-link/img/web-home.webp">
 <link rel="icon" href="icon.png" type="image/png">
-<script>
-// The language: ?lang=, else the one chosen here before, else the browser's, else English.
-var LANGUAGES={en:"English",pt:"Português"},LANGUAGE="en";
-try{var q=new URLSearchParams(location.search).get("lang"),s=localStorage.getItem("lang");
-  LANGUAGE=LANGUAGES[q]?q:LANGUAGES[s]?s:(navigator.languages||[navigator.language||"en"]).map(function(l){return l.toLowerCase().slice(0,2)}).filter(function(l){return LANGUAGES[l]})[0]||"en"}catch(e){}
-if(LANGUAGE!=="en"){var r=document.documentElement;r.lang={pt:"pt-BR"}[LANGUAGE]||LANGUAGE;r.setAttribute("translate","no");r.classList.add("wait")}</script>
+<link rel="stylesheet" href="sprites.css">
+<link rel="stylesheet" href="kit.css">
+<script src="kit.js"></script>
 <style>
 /* The kit of the Link's own page: indigo shell, dark bezel panels with stepped pixel corners, an LCD inside,
    fuchsia keys. One art pixel is --px. */
@@ -34,7 +31,6 @@ if(LANGUAGE!=="en"){var r=document.documentElement;r.lang={pt:"pt-BR"}[LANGUAGE]
 html{background:var(--shell);scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;color:var(--paper);font:21px/1.25 var(--tx);overflow-x:hidden;
   background:radial-gradient(circle at 2px 2px,rgba(20,18,31,.22) 1.2px,transparent 1.6px) 0 0/12px 12px,linear-gradient(var(--shell),var(--shell2));background-attachment:fixed}
-html.wait body{visibility:hidden}
 [hidden]{display:none!important}
 img,svg{display:block;max-width:100%;height:auto}
 a{color:var(--glacier);text-decoration-thickness:2px;text-underline-offset:3px}
@@ -191,7 +187,7 @@ dl{margin:0}
 <header>
   <img class="mark" src="brand/logo-mark.svg" width="256" height="256" alt="">
   <div class="who"><div class="name">GBA LINK</div><div class="sub" data-i="tagline">RetroAchievements and save backups on a real Game Boy Advance</div></div>
-  <select id="lang" aria-label="Language" translate="no" hidden></select>
+  <div id="lang" translate="no"></div>
 </header>
 
 <nav class="tabs" aria-label="Sections">
@@ -246,7 +242,7 @@ dl{margin:0}
     <div class="card"><b data-i="f6">History and favourites</b><span class="v" data-i="f6v">time per game</span><small data-i="f6s">How long you played each game, and the ones you marked.</small></div>
     <div class="card"><b data-i="f7">Home Assistant</b><span class="v" data-i="f7v">MQTT discovery</span><small data-i="f7s">The game, the last unlock and the Link's state show up by themselves, ready for automations.</small></div>
     <div class="card"><b data-i="f8">Updates</b><span class="v" data-i="f8v">one click · OTA</span><small data-i="f8s">The Link checks GitHub releases and updates itself from its page. OTA from PlatformIO works too.</small></div>
-    <div class="card"><b data-i="f9">Its own page</b><span class="v" data-i="f9v">English · Português</span><small data-i="f9s">Pixel art in the GBA's own colours, on any phone or computer on your network.</small></div>
+    <div class="card"><b data-i="f9">Its own page</b><span class="v" data-i="f9v">14 languages</span><small data-i="f9s">Pixel art in the GBA's own colours, on any phone or computer on your network.</small></div>
     <div class="card x"><b data-i="f10">Experimental</b><span class="v" data-i="f10v">agent v4 · resets checked on the cartridge</span><small data-i="f10s">Write into the GBA's memory, restore a save into the cartridge, reset the game or go back to the menu from the page. Built, not yet tested on hardware.</small></div>
   </div>
 </section>
@@ -385,22 +381,8 @@ pio run -e link -t upload</code></pre></li>
 
 </div>
 <script>
-(function(){
-  var root=document.documentElement,pick=document.getElementById("lang");
-  pick.innerHTML=Object.keys(LANGUAGES).map(function(k){return '<option value="'+k+'">'+LANGUAGES[k]+"</option>"}).join("");
-  pick.value=LANGUAGE;pick.hidden=false;
-  pick.onchange=function(){try{localStorage.setItem("lang",pick.value)}catch(e){}if(location.search)location.search="";else location.reload()};
-  function done(){root.classList.remove("wait")}
-  if(LANGUAGE==="en")return;
-  setTimeout(done,2500);
-  fetch("lang/"+LANGUAGE+".json").then(function(r){return r.json()}).then(function(t){
-    document.querySelectorAll("[data-i]").forEach(function(e){var v=t[e.dataset.i];if(v)e.innerHTML=v});
-    document.querySelectorAll("[data-i-alt]").forEach(function(e){var v=t[e.dataset.iAlt];if(v)e.alt=v});
-    document.querySelectorAll("[data-i-by]").forEach(function(e){var v=t[e.dataset.iBy];if(v)e.dataset.by=v});
-    var d=document.querySelector('meta[name="description"]');if(d&&t.meta_description)d.content=t.meta_description;
-    window.dispatchEvent(new Event("texts"));done();
-  }).catch(done);
-})();
+langKey(document.getElementById("lang"),LANGUAGE,()=>location.search?location.search="":location.reload());
+langLoad();
 </script>
 <script type="module" src="https://unpkg.com/esp-web-tools@10.1.1/dist/web/install-button.js?module"></script>
 <script>

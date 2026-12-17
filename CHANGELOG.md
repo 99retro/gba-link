@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 — 2026-12-17
+
+- **14 languages**, the same as SAROO Link's: Português, English, Español, Français, Deutsch, Italiano, Polski, Română, Svenska, Ελληνικά, Русский, 日本語, 简体中文 and 繁體中文, on the Link's page, the site and the microSD manager. Chinese for Taiwan, Hong Kong and Macau browsers opens in 繁體中文.
+- **Wi-Fi first under System**, as on SAROO Link; the RetroAchievements login moved to the Trophies tab, beside the achievements.
+- **The microSD manager in the new pattern**: the language key with its flag, and the page's own box (instead of the browser's) to confirm a delete, name a game or pick the folder. Its texts live in `docs/lang/<code>.json` with the site's, checked by `tools/check_lang.py`. The site's language key is the same one (`docs/kit.js`, `docs/kit.css`, `docs/sprites.css` drawn by `tools/pixel_art.py`).
+
 ## 0.3.9 — 2026-12-17
 
 - **The page in SAROO Link's pattern**: the mark, the language and the tabs in a column beside the page (over it on a phone), each tab with its pixel icon; the language a key with its flag that opens the list of them; every "are you sure?" in the page's own box instead of the browser's; picking the ROM file a key like the others. The game with no RetroAchievements icon yet shows a cartridge instead of a broken picture.
