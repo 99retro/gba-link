@@ -13,7 +13,7 @@ What's done is in [CHANGELOG.md](CHANGELOG.md). What's next, roughly in order:
 - [x] Discord and Google Drive logins end to end on the device (17/12: presence shown, a save copy sent to Drive).
 
 ## Software
-- [ ] A message on the GBA's screen when an achievement unlocks (agent v3 writes into VRAM/OAM, or a tiny overlay the kernel adds).
+- [ ] Flash agent v4 and see the unlock flash (three white flashes through BLDCNT/BLDY; tested in mGBA). Games that rewrite the blend registers every frame will hide it. Later: a real notice (title, badge) drawn into VRAM/OAM.
 - [ ] Hardcore mode: needs reading every frame (agent pushes a snapshot each VBlank).
 - [ ] GBA Link's own Discord application and Google app name (it shares SAROO Link's today).
 - [x] ROM management on the microSD from the site (0.2.1).

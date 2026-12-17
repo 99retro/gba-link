@@ -36,7 +36,7 @@
 - **microSD manager** on the [site](https://99retro.github.io/gba-link/roms.html): games with their save type and save, add/rename/delete, back up and replace saves, all in the browser.
 - **Play history** and favourites, **Home Assistant** through MQTT discovery.
 - **Updates** from GitHub releases with one click (or by themselves, never while a game runs).
-- **Experimental** (kernel agent v3/v4): restart the game, go back to the EZ-Flash menu (checked on the cartridge with v3); put a save copy back into the cartridge (v4 only).
+- **Experimental** (kernel agent v3/v4): restart the game, go back to the EZ-Flash menu (checked on the cartridge with v3); put a save copy back into the cartridge and flash the screen on an unlock (v4 only).
 
 ## How it works
 

@@ -28,6 +28,7 @@ extern const char *const LINK_VERSION;
 void logf(const char *fmt, ...);
 
 // RetroAchievements' view of GBA memory: IWRAM, then EWRAM, then save RAM.
+static volatile bool want_flash;  // set in the unlock event, served from ra_task (the link is busy in there)
 static const uint32_t RA_SIZE = 0x58000;
 static const uint32_t MAX_WORDS = 1024;                 // 2 kB a frame: about two frames a second
 static const uint16_t WANTED = 0xFFFF;
@@ -251,6 +252,7 @@ static void on_event(const rc_client_event_t *event, rc_client_t *) {
             xSemaphoreGive(state_lock);
             logf("ra: UNLOCKED %s: %s (%u)", a->title, a->description, (unsigned)a->points);
             list_stale = true;
+            want_flash = true;
             break;
         }
         case RC_CLIENT_EVENT_GAME_COMPLETED:
@@ -399,6 +401,26 @@ static void presence() {  // the game's line of what goes on, every few seconds
 
 // ---------------------------------------------------------------- task
 
+// An unlock on the GBA's own screen: three white flashes through the blend registers (agent v4).
+static void flash_screen() {
+    if (gba_agent() < 4) return;
+    static const uint8_t bright[2] = {0xBF, 0x00}, full[1] = {16}, none[1] = {0};
+    uint8_t saved[2];
+    xSemaphoreTake(link_lock, portMAX_DELAY);
+    bool ok = link_hello() && link_read(0x04000050, saved, 2);
+    xSemaphoreGive(link_lock);
+    for (int i = 0; ok && i < 3; i++) {
+        xSemaphoreTake(link_lock, portMAX_DELAY);
+        ok = link_poke(0x04000050, bright, 2) && link_poke(0x04000054, full, 1);
+        xSemaphoreGive(link_lock);
+        delay(120);
+        xSemaphoreTake(link_lock, portMAX_DELAY);
+        ok = link_poke(0x04000054, none, 1) && link_poke(0x04000050, saved, 2) && ok;
+        xSemaphoreGive(link_lock);
+        delay(120);
+    }
+}
+
 static void ra_task(void *) {
     uint32_t next_probe = 0, next_login = 0, alive = 0, next_load = 0;
     for (;; delay(game_loaded ? 2 : 50)) {
@@ -408,6 +430,7 @@ static void ra_task(void *) {
         want_login = want_logout = want_reload = false;
         want_password = "";
         xSemaphoreGive(state_lock);
+        if (want_flash) want_flash = false, flash_screen();
 
         if (reload && game_key.length()) {  // the library changed: look at the game again
             String key = game_key, title = header_title;

@@ -6,7 +6,7 @@ set -e
 root=$(cd "$(dirname "$0")/.." && pwd)
 what=${1:-all}
 KERNEL=0665a98      # agent v2: reads only. The one tested on the cartridge.
-KERNEL_V4=1a15828   # agent v4: also writes (each byte checked against its offset) and resets.
+KERNEL_V4=8ad5311   # agent v4: also writes (each byte checked against its offset) and resets.
 
 if [ "$what" = all ] || [ "$what" = firmware ]; then
     (cd "$root/firmware" && "${PIO:-pio}" run -e link)
@@ -43,5 +43,5 @@ if [ "$what" = all ] || [ "$what" = kernel ]; then
     # the same bytes as the files tested (on the cartridge / in mGBA)
     (cd "$root/kernel" && printf '%s\n' \
         "cb2000848cb493c2d8a9a5d1ba31c46e61b4f6d7  ezkernelnew-link-1.03.bin" \
-        "cf2096c8a20d58f9e830302cec4a5a9747170a33  ezkernelnew-link-1.03-v4.bin" | shasum -c -)
+        "00cebe03119c8b75178fb5ba3ba2f81a7007217e  ezkernelnew-link-1.03-v4.bin" | shasum -c -)
 fi

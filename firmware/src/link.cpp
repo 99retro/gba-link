@@ -235,6 +235,14 @@ bool link_write(uint32_t address, const uint8_t *data, int len) {
     return true;
 }
 
+bool link_poke(uint32_t address, const uint8_t *data, int len) {
+    if (version < 4 || len > WRITE_RUN) return false;
+    int page = link_page(address);
+    for (int tries = 0; tries < 5; tries++)
+        if (write_once(page, address & 0xFFFF, data, len)) return true;
+    return false;
+}
+
 // RESET_ARM's answer comes back during the reset's own exchange: 5AFE means
 // the agent saw it as well and is resetting (unless the reset word itself was
 // dropped: the caller sees the game carry on, and may ask again).

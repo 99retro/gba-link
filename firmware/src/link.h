@@ -29,6 +29,8 @@ extern uint32_t link_mismatches;             // pairs of readings that differed
 // v3: len bytes at any address in EWRAM, IWRAM or save RAM, each run read
 // back and compared. False on a v2 agent, ROM or I/O, or when it would not stick.
 bool link_write(uint32_t address, const uint8_t *data, int len);
+// A write not read back (write-only registers): v4 answers already say where each byte went.
+bool link_poke(uint32_t address, const uint8_t *data, int len);
 // v3: restart the game, or go back to the EZ-Flash menu. True once the agent
 // took it; the link goes quiet until the game is back (hello again).
 bool link_reset(bool to_menu);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.4 — 2026-12-17
+
+- **Unlock flash**: with agent v4 the GBA's screen flashes white three times when an achievement unlocks (the agent now writes the blend registers 0x50-0x55, and no other I/O). Games that rewrite those registers every frame hide it.
+
 ## 0.2.3 — 2026-12-17
 
 - **Kernel agent v4** (`gba-link-kernel-1.03-v4-experimental.bin`, replaces v3): each byte written names the low 4 bits of its address and the agent refuses it when they don't match its own. With v3 a byte served late could land one place off (seen on the cartridge with *Castlevania: Aria of Sorrow*).
