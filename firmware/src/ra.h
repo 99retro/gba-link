@@ -26,3 +26,4 @@ int gba_agent();
 // v3 agents: bytes into EWRAM, IWRAM or save RAM; restart the game or go back to the EZ-Flash menu.
 bool gba_write(uint32_t address, const uint8_t *data, int len);
 bool gba_reset(bool to_menu);
+String gba_write_trace(uint32_t address, uint8_t b);  // diagnostics

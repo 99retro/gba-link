@@ -192,6 +192,21 @@ static bool write_once(int page, uint16_t offset, const uint8_t *data, int n) {
     return ok;
 }
 
+// One write of one byte, every answer kept (for /api/diag/write).
+String link_write_trace(uint32_t address, uint8_t b) {
+    int page = link_page(address);
+    uint16_t offset = address & 0xFFFF;
+    if (page < 0 || page > 5 || !idle()) return "refused";
+    uint16_t sent[] = {(uint16_t)SETPAGE(page), (uint16_t)ADDR_HI(offset), (uint16_t)ADDR_LO(offset), ARM, (uint16_t)DATA(b), STATUS_MAGIC, STATUS_MAGIC};
+    String out;
+    for (uint16_t w : sent) {
+        char t[16];
+        snprintf(t, sizeof t, "%04X>%04X ", w, xfer(w));
+        out += t;
+    }
+    return out;
+}
+
 bool link_write(uint32_t address, const uint8_t *data, int len) {
     if (version < 3) return false;
     while (len > 0) {

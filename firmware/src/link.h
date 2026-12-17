@@ -32,3 +32,4 @@ bool link_write(uint32_t address, const uint8_t *data, int len);
 // v3: restart the game, or go back to the EZ-Flash menu. True once the agent
 // took it; the link goes quiet until the game is back (hello again).
 bool link_reset(bool to_menu);
+String link_write_trace(uint32_t address, uint8_t b);

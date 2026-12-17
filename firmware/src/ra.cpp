@@ -613,6 +613,13 @@ bool gba_write(uint32_t address, const uint8_t *data, int len) {
     return ok;
 }
 
+String gba_write_trace(uint32_t address, uint8_t b) {
+    xSemaphoreTake(link_lock, portMAX_DELAY);
+    String out = link_write_trace(address, b);
+    xSemaphoreGive(link_lock);
+    return out;
+}
+
 bool gba_reset(bool to_menu) {
     if (!link_lock) return false;
     xSemaphoreTake(link_lock, portMAX_DELAY);

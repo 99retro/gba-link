@@ -3,7 +3,8 @@
 What's done is in [CHANGELOG.md](CHANGELOG.md). What's next, roughly in order:
 
 ## Needs the console in hand
-- [ ] Flash the agent v3 kernel and check on the cartridge: byte writes (the answer read back from SIOMULTI1), *Restart the game*, *Back to the EZ-Flash menu*, a save copy put back into the cartridge.
+- [x] Agent v3 on the cartridge (17/12): writes to work RAM land, *Restart the game* and *Back to the EZ-Flash menu* work.
+- [ ] Putting a save back into the cartridge: with an EEPROM game (Zelda) the agent writes but save RAM does not change (the EZ-Flash seems to keep it read-only while it plays EEPROM). Check an SRAM game; for EEPROM, write through the EEPROM protocol or keep the SD-card route.
 - [ ] Try more games with BOOT WITH ADDON (SRAM, FLASH 64K/128K, EEPROM 512): agent attaches, save copy size and content match `SAVER/*.sav`.
 - [ ] FLASH 128K saves: the Link can only read the bank the game selected; read both banks (switch bank through the agent, v3).
 - [ ] Print the case, measure the real cable, tune `RIB_P`, `HOLE`, `CH_W` in `case/build_case.py`; check Wi-Fi with the cable beside the antenna.
