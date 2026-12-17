@@ -104,7 +104,7 @@ async function header(file){const b=new Uint8Array(await file.slice(0xA0,0xC0).a
   const hex=n=>n.toString(16).toUpperCase().padStart(2,"0");return{title:s(0,12),code:s(12,4),key:s(12,4)+hex(b[28])+hex(b[29])}}
 async function walk(dir,path,out){for await(const [name,h] of dir.entries()){
   if(h.kind=="directory"){if(!/^(SAVER|SYSTEM|RTS|CHEAT|PATCH|\.)/i.test(name)&&path.split("/").length<4)await walk(h,path+name+"/",out)}
-  else if(/\.gba$/i.test(name))out.push({dir,path,name,h})}}
+  else if(/\.gba$/i.test(name)&&!name.startsWith("._"))out.push({dir,path,name,h})}}
 async function scan(){GAMES=[];const found=[];await walk(root,"",found);
   try{saver=await root.getDirectoryHandle("SAVER",{create:true})}catch(e){saver=null}
   for(const g of found){const f=await g.h.getFile();g.size=f.size;Object.assign(g,await header(f));
