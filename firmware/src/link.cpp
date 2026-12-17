@@ -7,11 +7,23 @@
 static const int SC = 11, SD = 12, SI = 13;     // GBA pin names, ESP32 GPIO numbers
 static const uint32_t BAUD = 115200;
 
-#define MAGIC 0x4C02
+#define MAGIC_V2 0x4C02
+#define MAGIC_V3 0x4C03
 #define READ(offset) (((offset) >> 1) & 0x7FFF)
 #define SETPAGE(page) (0x8000 | (page))
 #define STATUS_MAGIC 0xC000
 #define STATUS_STATE 0xC001
+// v3 (gba_link_agent.s): a write is ADDR_HI, ADDR_LO, ARM, then DATA per byte;
+// each step answered so the next can be checked. Resets need RESET_ARM first.
+#define ADDR_HI(o) (0xA000 | ((o) >> 8))
+#define ADDR_LO(o) (0xA100 | ((o) & 0xFF))
+#define ARM 0xA200
+#define DATA(b) (0xA300 | (b))
+#define RESET_ARM 0xA500
+#define RESET_GAME 0xA600
+#define RESET_MENU 0xA601
+static const int WRITE_RUN = 28;               // bytes per sequence
+static int version;
 
 uint32_t link_gap_us = 100;
 uint32_t link_words, link_repeats, link_mismatches;
@@ -74,10 +86,15 @@ void link_begin() {
 static bool idle() { return rd(SC) && rd(SD) && rd(SI); }
 
 bool link_hello() {
+    version = 0;
     if (!idle()) return false;
     xfer(STATUS_MAGIC);
-    return xfer(STATUS_MAGIC) == MAGIC;
+    int magic = xfer(STATUS_MAGIC);
+    version = magic == MAGIC_V3 ? 3 : magic == MAGIC_V2 ? 2 : 0;
+    return version != 0;
 }
+
+int link_version() { return version; }
 
 // One run: every READ served, by the agent's count. That does not prove the
 // words arrived intact (see link_run).
@@ -154,4 +171,66 @@ bool link_read(uint32_t address, uint8_t *out, int len) {
         address += got, out += got, len -= got;
     }
     return true;
+}
+
+// One sequence of up to WRITE_RUN bytes inside a page. The address is only
+// armed once its echo came back right, and every byte's answer is the offset
+// of the next, so a dropped or corrupted word is seen and the sequence redone.
+static bool write_once(int page, uint16_t offset, const uint8_t *data, int n) {
+    if (!idle()) return false;
+    xfer(SETPAGE(page));
+    xfer(ADDR_HI(offset));
+    int hi_echo = xfer(ADDR_LO(offset));
+    int lo_echo = xfer(ARM);                    // ADDR_LO's answer: the offset
+    if (hi_echo != ADDR_HI(offset) || lo_echo != offset) {
+        xfer(STATUS_MAGIC);                     // anything else disarms
+        return false;
+    }
+    bool ok = true;
+    for (int i = 0; i < n; i++) ok &= xfer(DATA(data[i])) == (uint16_t)(offset + i);  // ARM's answer, then each DATA's
+    ok &= xfer(STATUS_MAGIC) == (uint16_t)(offset + n);
+    return ok;
+}
+
+bool link_write(uint32_t address, const uint8_t *data, int len) {
+    if (version < 3) return false;
+    while (len > 0) {
+        int page = link_page(address);
+        if (page < 0 || page > 5) return false;  // the agent refuses ROM and I/O
+        uint16_t offset = address & 0xFFFF;
+        int n = min(min(len, WRITE_RUN), (int)(0x10000 - offset));
+        // Read back what landed: the even range around it.
+        uint32_t from = address & ~1u;
+        int span = ((address + n + 1) & ~1u) - from;
+        uint8_t back[WRITE_RUN + 2];
+        bool done = false;
+        for (int tries = 0; tries < 5 && !done; tries++) {
+            if (!write_once(page, offset, data, n)) {
+                link_repeats++;
+                if (!idle()) return false;
+                continue;
+            }
+            done = link_read(from, back, span) && !memcmp(back + (address - from), data, n);
+            if (!done) link_mismatches++;
+        }
+        if (!done) return false;
+        address += n, data += n, len -= n;
+    }
+    return true;
+}
+
+// RESET_ARM's answer comes back during the reset's own exchange: 5AFE means
+// the agent saw it as well and is resetting (unless the reset word itself was
+// dropped: the caller sees the game carry on, and may ask again).
+bool link_reset(bool to_menu) {
+    if (version < 3) return false;
+    for (int tries = 0; tries < 5; tries++) {
+        if (!idle()) return false;
+        xfer(RESET_ARM);
+        if (xfer(to_menu ? RESET_MENU : RESET_GAME) == 0x5AFE) {
+            version = 0;
+            return true;
+        }
+    }
+    return false;
 }

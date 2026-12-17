@@ -1,96 +1,436 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#4b3f9e">
 <title>GBA Link</title>
 <style>
-:root{color-scheme:dark;--bg:#1b1230;--card:#2a1d4a;--line:#4b3a7a;--ink:#efe9ff;--dim:#a99bd0;--ok:#7be08a;--warn:#ffd166;--accent:#b79cff}
+@font-face{font-family:"Jersey 15";src:url(jersey15.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"VT323";src:url(vt323.woff2) format("woff2");font-display:swap}
+:root{--shell:#4b3f9e;--shell2:#3d3286;--shell3:#5b4fb4;--ink:#14121f;--bezel:#22203a;--lcd:#2b3558;--lcd2:#34406a;--glacier:#8fb8de;--fuchsia:#c43a7c;--pink:#ff5fa8;--orange:#e8822a;--lime:#9bd35a;--paper:#f2eefc;--dim:#a9a3d6;--px:4px}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 ui-monospace,Menlo,Consolas,monospace}
-main{max-width:640px;margin:0 auto;padding:16px}
-h1{font-size:20px;margin:8px 0 2px;letter-spacing:1px}
-h2{font-size:14px;margin:0 0 8px;color:var(--accent);text-transform:uppercase;letter-spacing:1px}
-section{background:var(--card);border:2px solid var(--line);padding:12px;margin:12px 0}
-p{margin:6px 0}.dim{color:var(--dim)}.ok{color:var(--ok)}.warn{color:var(--warn)}
-input,button{font:inherit;padding:8px;border:2px solid var(--line);background:#150d26;color:var(--ink);width:100%;margin:4px 0}
-button{background:var(--accent);color:#1b1230;font-weight:bold;cursor:pointer}
-pre{white-space:pre-wrap;word-break:break-word;font-size:12px;color:var(--dim);max-height:240px;overflow:auto;margin:0}
-[hidden]{display:none}
+html{background:var(--shell)}
+body{margin:0;min-height:100vh;color:var(--paper);font:20px/1.15 "VT323",ui-monospace,monospace;
+  background:radial-gradient(circle at 2px 2px,rgba(20,18,31,.22) 1.2px,transparent 1.6px) 0 0/12px 12px,linear-gradient(var(--shell),var(--shell2));background-attachment:fixed}
+a{color:var(--glacier)}
+h1,h2,h3,.big{font-family:"Jersey 15","VT323",monospace;font-weight:400;letter-spacing:.5px;margin:0}
+/* the shell: a column of tabs and the screen */
+.app{max-width:1180px;margin:0 auto;padding:12px}
+header{display:flex;align-items:center;gap:14px;padding:6px 4px 14px}
+header svg{width:96px;height:auto;image-rendering:pixelated;flex:none;filter:drop-shadow(4px 4px 0 var(--ink))}
+header .title{flex:1;min-width:0}
+header h1{font-size:44px;line-height:.9;color:var(--paper);text-shadow:4px 4px 0 var(--ink)}
+header .sub{color:var(--dim);font-size:18px}
+select,input,textarea{font:inherit;color:var(--paper);background:var(--bezel);border:0;padding:6px 8px;box-shadow:0 0 0 var(--px) var(--ink);outline:none;min-width:0}
+input:focus,select:focus{box-shadow:0 0 0 var(--px) var(--pink)}
+.grid{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start}
+main{min-width:0}
+nav{position:sticky;top:12px;display:flex;flex-direction:column;gap:10px}
+nav a{display:flex;align-items:center;gap:10px;padding:8px 12px;text-decoration:none;color:var(--paper);font:26px "Jersey 15",monospace;background:var(--shell3);
+  box-shadow:0 calc(-1*var(--px)) 0 0 var(--ink),0 var(--px) 0 0 var(--ink),calc(-1*var(--px)) 0 0 0 var(--ink),var(--px) 0 0 0 var(--ink),inset 0 -4px 0 rgba(0,0,0,.25)}
+nav a i{width:14px;height:14px;background:var(--dim);box-shadow:0 0 0 2px var(--ink);flex:none}
+nav a.on{background:var(--fuchsia)}
+nav a.on i{background:var(--paper)}
+nav .who{font-size:18px;color:var(--dim);padding:4px 2px}
+/* panels: the GBA's screen, its dark bezel with the stepped corners of pixel art */
+.panel{background:var(--bezel);margin:0 0 24px;padding:14px;position:relative;
+  box-shadow:0 calc(-1*var(--px)) 0 0 var(--ink),0 var(--px) 0 0 var(--ink),calc(-1*var(--px)) 0 0 0 var(--ink),var(--px) 0 0 0 var(--ink),8px 8px 0 4px rgba(20,18,31,.35)}
+.panel>h2{font-size:28px;color:var(--glacier);margin:-2px 0 10px;display:flex;align-items:center;gap:10px}
+.panel>h2:before{content:"";width:12px;height:12px;background:var(--pink);box-shadow:0 0 0 2px var(--ink)}
+.lcd{background:var(--lcd);padding:12px;box-shadow:inset 0 0 0 var(--px) var(--ink)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>*{min-width:0}
+.grow{flex:1}
+.muted{color:var(--dim)}
+.small{font-size:17px}
+.note{color:var(--dim);font-size:17px;margin:8px 0 0}
+.ok{color:var(--lime)}.bad{color:var(--pink)}.warn{color:var(--orange)}
+section{display:none}section.on{display:block}
+/* buttons: A is the round fuchsia one, B the grey one */
+button,.btn{font:24px "Jersey 15",monospace;color:var(--paper);background:var(--fuchsia);border:0;padding:5px 14px 7px;cursor:pointer;text-decoration:none;display:inline-block;
+  box-shadow:0 calc(-1*var(--px)) 0 0 var(--ink),0 var(--px) 0 0 var(--ink),calc(-1*var(--px)) 0 0 0 var(--ink),var(--px) 0 0 0 var(--ink),inset 0 -4px 0 rgba(0,0,0,.3)}
+button.b,.btn.b{background:#6a64a0}
+button.x{background:#7a2a3a}
+button:disabled{opacity:.45;cursor:default}
+button:active:not(:disabled){transform:translateY(2px);box-shadow:0 calc(-1*var(--px)) 0 0 var(--ink),0 var(--px) 0 0 var(--ink),calc(-1*var(--px)) 0 0 0 var(--ink),var(--px) 0 0 0 var(--ink)}
+button.mini{font-size:19px;padding:1px 8px 3px}
+/* the game on the screen */
+.game{display:flex;gap:16px;align-items:center}
+.game img{width:96px;height:96px;image-rendering:pixelated;box-shadow:0 0 0 var(--px) var(--ink);background:var(--bezel);flex:none}
+.game .t{font:40px/1 "Jersey 15",monospace;color:var(--paper)}
+.bar{height:16px;background:var(--bezel);box-shadow:0 0 0 3px var(--ink);margin:8px 0 4px;position:relative}
+.bar b{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--lime) 0 8px,#7fb847 8px 10px)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}
+.stat{background:var(--lcd2);padding:8px 10px;box-shadow:0 0 0 3px var(--ink)}
+.stat .v{font:32px/1 "Jersey 15",monospace}
+.stat .k{color:var(--dim);font-size:16px;text-transform:uppercase}
+/* lists */
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;gap:12px;align-items:center;background:var(--lcd2);padding:8px;box-shadow:0 0 0 3px var(--ink)}
+.item img{width:48px;height:48px;image-rendering:pixelated;flex:none;box-shadow:0 0 0 3px var(--ink)}
+.item .t{font:24px/1 "Jersey 15",monospace}
+.item.locked{opacity:.72}
+.item.locked .t{color:var(--dim)}
+.pts{font:24px "Jersey 15",monospace;color:var(--orange);margin-left:auto;flex:none}
+table{width:100%;border-collapse:collapse;font-size:19px}
+th{color:var(--glacier);font:20px "Jersey 15",monospace;text-align:left;padding:4px 6px;border-bottom:3px solid var(--ink)}
+td{padding:5px 6px;border-bottom:2px solid rgba(20,18,31,.6);vertical-align:middle}
+tr.now td{background:rgba(196,58,124,.25)}
+.tag{display:inline-block;padding:0 6px;background:var(--shell);box-shadow:0 0 0 2px var(--ink);font-size:16px}
+.tag.y{background:#2f6a3a}.tag.n{background:#6a2f3a}
+.code{font:32px/1.1 "Jersey 15",monospace;letter-spacing:4px;color:var(--orange);background:var(--ink);padding:6px 12px;display:inline-block}
+pre.log{white-space:pre-wrap;word-break:break-word;font-size:16px;max-height:420px;overflow:auto;background:var(--ink);padding:10px;margin:0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--fuchsia);padding:8px 16px;font:22px "Jersey 15";box-shadow:0 0 0 4px var(--ink);display:none;z-index:9}
+.form{display:grid;grid-template-columns:150px 1fr;gap:10px 12px;align-items:center;max-width:560px}
+.unlock{display:none;margin-top:12px;background:var(--fuchsia);padding:8px 10px;box-shadow:0 0 0 3px var(--ink)}
+.unlock img{width:40px;height:40px;vertical-align:middle;margin-right:8px;box-shadow:0 0 0 2px var(--ink)}
+.dot{display:inline-block;width:12px;height:12px;box-shadow:0 0 0 2px var(--ink);margin-right:6px;vertical-align:middle}
+@media (max-width:820px){
+  .grid{grid-template-columns:minmax(0,1fr)}
+  nav{position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .item{flex-wrap:wrap}.item .pts{margin-left:0}
+  header .sub{font-size:15px}
+  nav a{font-size:21px;padding:6px 8px;justify-content:center}nav a i{display:none}
+  nav .who{grid-column:1/-1}
+  header svg{width:72px}header h1{font-size:36px}
+  .form{grid-template-columns:1fr}
+  .game img{width:72px;height:72px}.game .t{font-size:32px}
+  .hide-s{display:none}
+}
 </style>
+</head>
+<body>
+<div class="app">
+<header>
+  <!--MARK-->
+  <div class="title"><h1>GBA LINK</h1><div class="sub" id="sub">EZ-Flash Omega DE · RetroAchievements</div></div>
+  <select id="lang" aria-label="Language"></select>
+</header>
+<div class="grid">
+<nav id="nav">
+  <a href="#home" data-tab="home"><i></i><span data-t="tab-home">Home</span></a>
+  <a href="#trophies" data-tab="trophies"><i></i><span data-t="tab-trophies">Trophies</span></a>
+  <a href="#library" data-tab="library"><i></i><span data-t="tab-library">Library</span></a>
+  <a href="#saves" data-tab="saves"><i></i><span data-t="tab-saves">Saves</span></a>
+  <a href="#online" data-tab="online"><i></i><span data-t="tab-online">Online</span></a>
+  <a href="#system" data-tab="system"><i></i><span data-t="tab-system">System</span></a>
+  <div class="who" id="who"></div>
+</nav>
 <main>
-<h1>GBA LINK</h1>
-<p class="dim" id="version"></p>
 
-<section id="wifi" hidden>
-<h2>Wi-Fi</h2>
-<p>Informe a rede da sua casa. O Link reinicia e entra nela.</p>
-<form id="wifi-form"><input name="ssid" placeholder="Nome da rede" required><input name="password" type="password" placeholder="Senha"><button>Salvar</button></form>
+<section id="home">
+  <div class="panel">
+    <h2 data-t="now">Now playing</h2>
+    <div class="lcd">
+      <div class="game">
+        <img id="g-icon" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+        <div class="grow">
+          <div class="t" id="g-title">—</div>
+          <div class="muted" id="g-sub"></div>
+          <div id="g-presence"></div>
+        </div>
+      </div>
+      <div class="bar" id="g-bar-wrap"><b id="g-bar" style="width:0"></b></div>
+      <div class="row small"><span id="g-count" class="grow"></span><span id="g-time" class="muted"></span></div>
+      <div class="unlock" id="g-unlock"></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="k" data-t="st-ra">RetroAchievements</div><div class="v" id="s-ra">—</div></div>
+      <div class="stat"><div class="k" data-t="st-link">Link cable</div><div class="v" id="s-link">—</div></div>
+      <div class="stat"><div class="k" data-t="st-wifi">Wi-Fi</div><div class="v" id="s-wifi">—</div></div>
+      <div class="stat"><div class="k" data-t="st-score">Your points</div><div class="v" id="s-score">—</div></div>
+    </div>
+    <p class="note" id="g-status"></p>
+  </div>
+  <div class="panel" id="hash-panel" style="display:none">
+    <h2 data-t="hash-title">This game needs its ROM file</h2>
+    <p data-t="hash-text">RetroAchievements names a game by the MD5 of its whole ROM, which cannot be read through the link cable. Pick the same .gba file on your computer or phone: it is read here, in the browser, and only its MD5 goes to the Link. Or read the whole card at once in Library.</p>
+    <div class="row"><input type="file" id="hash-file" accept=".gba,.bin,.agb"><span id="hash-out" class="muted"></span></div>
+  </div>
 </section>
 
-<section>
-<h2>Jogo</h2>
-<p id="status"></p>
-<p id="game"></p>
-<p id="progress" class="ok"></p>
-<p id="unlock" class="warn"></p>
-<div id="hash" hidden>
-<p class="warn">Para reconhecer este jogo, escolha o arquivo da ROM no seu computador (o mesmo que está no cartão). Ele não é enviado: só a impressão digital (MD5) vai para o Link, uma vez por jogo.</p>
-<input type="file" id="rom" accept=".gba,.agb,.bin">
-</div>
+<section id="trophies">
+  <div class="panel">
+    <h2 data-t="trophies">Achievements</h2>
+    <div class="row" style="margin-bottom:10px"><span id="t-head" class="grow muted"></span>
+      <select id="t-filter"><option value="all" data-t="t-all">All</option><option value="locked" data-t="t-locked">Locked</option><option value="unlocked" data-t="t-unlocked">Unlocked</option></select></div>
+    <div class="list" id="t-list"></div>
+  </div>
 </section>
 
-<section>
-<h2>RetroAchievements</h2>
-<p id="user"></p>
-<form id="login" hidden><input name="user" placeholder="Usuário" autocomplete="username" required><input name="password" type="password" placeholder="Senha" autocomplete="current-password" required><button>Entrar</button></form>
-<button id="logout" hidden>Sair</button>
+<section id="library">
+  <div class="panel">
+    <h2 data-t="lib-title">Library</h2>
+    <p data-t="lib-text">The games the Link knows. Put the EZ-Flash's microSD card in your computer and read it here: every .gba gets its MD5 (for RetroAchievements), its save type and its name. The files are read in this browser; nothing but those few words is sent to the Link.</p>
+    <div class="row">
+      <label class="btn"><span data-t="lib-read">Read the card</span><input type="file" id="lib-dir" webkitdirectory multiple hidden></label>
+      <label class="btn b"><span data-t="lib-files">Pick ROM files</span><input type="file" id="lib-files" accept=".gba" multiple hidden></label>
+      <span id="lib-progress" class="muted grow"></span>
+    </div>
+    <div id="lib-card" style="margin-top:12px"></div>
+  </div>
+  <div class="panel">
+    <h2 data-t="lib-known">Known games</h2>
+    <div style="overflow:auto"><table id="lib-table"></table></div>
+    <p class="note" data-t="lib-note">Time played counts while the game's agent answers on the cable. ★ marks a favourite.</p>
+  </div>
 </section>
 
-<section>
-<h2>Link</h2>
-<p id="link" class="dim"></p>
-<pre id="log"></pre>
+<section id="saves">
+  <div class="panel">
+    <h2 data-t="sv-title">Save copies</h2>
+    <p data-t="sv-text">While a game runs, the Link reads its save from the cartridge a minute after it starts and every ten minutes, and keeps the copy when it changed: ten per game. A copy is byte for byte the .sav file the EZ-Flash keeps in the card's SAVER folder.</p>
+    <div class="row"><button id="sv-now" data-t="sv-now">Copy now</button><span id="sv-state" class="muted grow"></span></div>
+    <div id="sv-list" style="margin-top:12px"></div>
+    <p class="note" data-t="sv-note">To put a copy back: download it "for the card", name it like the game's file with .sav and copy it into SAVER on the microSD, replacing the one there. "For emulators" is the same save in the layout emulators use for EEPROM saves.</p>
+  </div>
+  <div class="panel">
+    <h2>Google Drive</h2>
+    <div id="dr-box"></div>
+    <p class="note" data-t="dr-note">Every new copy also goes to a folder "GBA Link" in your Drive. The Link only sees the files it made itself (Google's drive.file permission).</p>
+  </div>
 </section>
+
+<section id="online">
+  <div class="panel">
+    <h2>Discord</h2>
+    <div id="dc-box"></div>
+    <p class="note" data-t="dc-note">Your Discord profile shows the game you play, its line from RetroAchievements and your achievements, with no computer on. Only the status permission is asked for.</p>
+  </div>
+  <div class="panel">
+    <h2>MQTT · Home Assistant</h2>
+    <div class="form">
+      <label data-t="mq-host">Broker</label><input id="mq-host" placeholder="192.168.1.10">
+      <label data-t="mq-port">Port</label><input id="mq-port" type="number" value="1883">
+      <label data-t="mq-user">User</label><input id="mq-user" autocomplete="off">
+      <label data-t="mq-pass">Password</label><input id="mq-pass" type="password" autocomplete="new-password">
+    </div>
+    <div class="row" style="margin-top:12px"><button id="mq-save" data-t="save">Save</button><span id="mq-status" class="muted"></span></div>
+    <p class="note" data-t="mq-note">The Link announces itself to Home Assistant (MQTT discovery): game, achievements, points, last unlock, a button to copy the save. Topics under gbalink/.</p>
+  </div>
+</section>
+
+<section id="system">
+  <div class="panel">
+    <h2>RetroAchievements</h2>
+    <div id="ra-box"></div>
+    <p class="note" data-t="ra-note">Softcore: the Link reads the game's memory a few times a second, not every frame. The password is traded for a token; only the token is kept.</p>
+  </div>
+  <div class="panel">
+    <h2 data-t="gba-title">The GBA</h2>
+    <div class="row"><button id="gba-game" data-t="gba-game">Restart the game</button><button class="b" id="gba-menu" data-t="gba-menu">Back to the EZ-Flash menu</button><span id="gba-state" class="muted"></span></div>
+    <p class="note" data-t="gba-note">Needs the link agent v3 in the EZ-Flash kernel (the GBA Link kernel from 0.2.0 on). Games are started with "BOOT WITH ADDON" for the agent to be there.</p>
+  </div>
+  <div class="panel">
+    <h2 data-t="fw-title">Firmware</h2>
+    <div id="fw-box"></div>
+  </div>
+  <div class="panel">
+    <h2>Wi-Fi</h2>
+    <div id="wf-now" class="muted"></div>
+    <div class="form" style="margin-top:10px">
+      <label data-t="wf-net">Network</label><div class="row"><input id="wf-ssid" list="wf-list" class="grow"><datalist id="wf-list"></datalist><button class="b mini" id="wf-scan" data-t="wf-scan">Look</button></div>
+      <label data-t="mq-pass">Password</label><input id="wf-pass" type="password">
+    </div>
+    <div class="row" style="margin-top:12px"><button id="wf-save" data-t="wf-join">Join</button></div>
+  </div>
+  <div class="panel">
+    <h2 data-t="set-title">Settings</h2>
+    <div class="form">
+      <label data-t="set-tz">Time zone (POSIX)</label><input id="set-tz" placeholder="&lt;-03&gt;3">
+      <label data-t="set-gap">Link pause (µs)</label><input id="set-gap" type="number" min="40" max="2000">
+    </div>
+    <div class="row" style="margin-top:12px"><button id="set-save" data-t="save">Save</button><button class="x" id="restart" data-t="restart">Restart the Link</button></div>
+    <p class="note" data-t="set-note">The pause after each word on the cable: the agent's time to answer. Shorter is faster; if words go wrong, make it longer.</p>
+  </div>
+  <div class="panel">
+    <h2 data-t="link-title">Link cable</h2>
+    <div id="ln-box" class="small"></div>
+  </div>
+  <div class="panel">
+    <h2 data-t="log-title">Log</h2>
+    <pre class="log" id="log"></pre>
+  </div>
+</section>
+
 </main>
+</div>
+</div>
+<div class="toast" id="toast"></div>
 <script>
+const LANGS=/*LANGS*/{},CODES=/*LANG_CODES*/[];
+const NAMES={en:"English",pt:"Português",es:"Español",fr:"Français",de:"Deutsch",it:"Italiano",ja:"日本語"};
+let lang=localStorage.lang||((navigator.language||"en").slice(0,2)),S={},LIB=[],PLAYED={},ACH=[],lastUnlocks=-1,lastKey=null;
 const $=id=>document.getElementById(id);
-const post=(url,data)=>fetch(url,{method:'POST',body:new URLSearchParams(data)});
-function md5(buf){const b=new Uint8Array(buf),n=b.length,K=[],S=[7,12,17,22,5,9,14,20,4,11,16,23,6,10,15,21];
-for(let i=0;i<64;i++)K[i]=Math.floor(Math.abs(Math.sin(i+1))*4294967296)>>>0;
-const len=((n+8>>>6)+1)*64,m=new Uint8Array(len);m.set(b);m[n]=0x80;
-const dv=new DataView(m.buffer);dv.setUint32(len-8,(n*8)>>>0,true);dv.setUint32(len-4,Math.floor(n/536870912),true);
-let a0=0x67452301,b0=0xefcdab89,c0=0x98badcfe,d0=0x10325476;
-for(let o=0;o<len;o+=64){let A=a0,B=b0,C=c0,D=d0;
-for(let i=0;i<64;i++){let F,g;
-if(i<16){F=(B&C)|(~B&D);g=i}else if(i<32){F=(D&B)|(~D&C);g=(5*i+1)%16}else if(i<48){F=B^C^D;g=(3*i+5)%16}else{F=C^(B|~D);g=(7*i)%16}
-F=(F+A+K[i]+dv.getUint32(o+g*4,true))>>>0;A=D;D=C;C=B;const s=S[(i>>4)*4+i%4];B=(B+((F<<s)|(F>>>(32-s))))>>>0}
-a0=(a0+A)>>>0;b0=(b0+B)>>>0;c0=(c0+C)>>>0;d0=(d0+D)>>>0}
-const out=new DataView(new ArrayBuffer(16));[a0,b0,c0,d0].forEach((v,i)=>out.setUint32(i*4,v,true));
-return [...new Uint8Array(out.buffer)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-if(typeof module!=='undefined')module.exports=md5;
-if(typeof document!=='undefined'){
-const STATUS={'starting':'Iniciando','no network':'Sem rede','waiting for a game with the link agent':'Esperando um jogo com o agente do link','log in to RetroAchievements on the web page':'Entre na sua conta do RetroAchievements abaixo'};
-async function refresh(){
-  let s;try{s=await(await fetch('/api/status')).json()}catch(e){return}
-  const ra=s.ra;
-  $('version').textContent='versão '+s.version+(s.wifi.setup?'':' · '+s.wifi.ssid+' · '+s.wifi.ip+' · '+s.wifi.rssi+' dBm');
-  $('wifi').hidden=!s.wifi.setup;
-  $('status').textContent=STATUS[ra.status]||ra.status;
-  $('game').textContent=ra.game?ra.game+(ra.key?' ['+ra.key+']':''):'';
-  $('progress').textContent=ra.loaded?ra.unlocked+' de '+ra.total+' conquistas':'';
-  $('unlock').textContent=ra.last_unlock?'Última conquista: '+ra.last_unlock:'';
-  $('hash').hidden=!ra.need_hash;
-  $('user').textContent=ra.login==1?'Entrando...':ra.user?'Conectado como '+ra.user:ra.login==2?'Usuário ou senha não aceitos.':'Sem conta conectada.';
-  $('login').hidden=!!ra.user||ra.login==1;
-  $('logout').hidden=!ra.user;
-  $('link').textContent=ra.loaded?ra.words+' palavras vigiadas · '+ra.frame_ms+' ms por leitura · '+ra.frames+' avaliações ('+ra.aborted+' descartadas) · '+ra.link_repeats+' blocos repetidos · '+ra.link_mismatches+' leituras divergentes barradas':'';
-  const log=$('log'),bottom=log.scrollTop+log.clientHeight>=log.scrollHeight-4;
-  log.textContent=s.log;if(bottom)log.scrollTop=log.scrollHeight;
+const T=k=>(LANGS[lang]&&LANGS[lang][k])||LANGS.en[k]||k;
+const F=(k,...a)=>{let s=T(k);a.forEach(v=>s=s.replace("%s",v));return s};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+// texts the Link writes in English: [pattern, key] in the language's "server" list
+function say(s){const L=(LANGS[lang]&&LANGS[lang].server)||[];for(const[p,r]of L){const m=new RegExp("^"+p+"$").exec(s||"");if(m)return r.replace(/\$(\d)/g,(_,i)=>m[i])}return s||""}
+function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",3000)}
+async function api(path,body){const o=body===undefined?{}:{method:"POST",body:body instanceof URLSearchParams||typeof body=="string"?body:new URLSearchParams(body)};
+  const r=await fetch(path,o);const t=await r.text();try{return JSON.parse(t)}catch(e){return{text:t,status:r.status}}}
+async function setLang(code){
+  if(!LANGS[code]&&CODES.includes(code)){try{LANGS[code]=await (await fetch("/lang/"+code+".json")).json()}catch(e){code="en"}}
+  if(!LANGS[code])code="en";lang=code;localStorage.lang=code;document.documentElement.lang=code;
+  document.querySelectorAll("[data-t]").forEach(e=>e.textContent=T(e.dataset.t));
+  $("lang").value=code;api("/api/settings",{lang:code});render();renderLib();renderAch()}
+function tab(){const t=(location.hash||"#home").slice(1);
+  document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==t));
+  document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.tab==t));
+  if(t=="library")loadLib();if(t=="saves")loadSaves();if(t=="trophies")loadAch();if(t=="system")loadLog()}
+const hms=s=>{s=+s||0;const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+"h"+String(m).padStart(2,"0"):m+"min"};
+const when=t=>t?new Date(t*1000).toLocaleString(lang,{dateStyle:"short",timeStyle:"short"}):"—";
+
+function render(){
+  const r=S.ra||{};if(!S.version)return;
+  $("who").textContent=(r.user?"★ "+r.user:T("not-logged"))+" · v"+S.version;
+  const playing=!!r.game;
+  $("g-title").textContent=playing?r.game:T("no-game");
+  $("g-sub").textContent=playing?(r.header?r.header+" · ":"")+r.key:T("no-game-sub");
+  $("g-presence").textContent=r.presence||"";
+  if(r.icon)$("g-icon").src=r.icon;
+  const pct=r.total?Math.round(100*r.unlocked/r.total):0;$("g-bar").style.width=pct+"%";
+  $("g-count").textContent=r.loaded?F("count",r.unlocked,r.total,r.points):"";
+  const p=PLAYED[r.key];$("g-time").textContent=p?F("played-for",hms(p.secs)):"";
+  const u=r.unlock||{};const fresh=u.n>0&&u.title;
+  $("g-unlock").style.display=fresh?"block":"none";
+  if(fresh)$("g-unlock").innerHTML=(u.badge?'<img src="'+esc(u.badge)+'" alt="">':"")+esc(T("last-unlock"))+" <b>"+esc(u.title)+"</b> (+"+u.points+")";
+  $("g-status").textContent=say(r.status);
+  $("s-ra").innerHTML=r.loaded?'<span class="ok">'+esc(T("on"))+"</span>":r.need_hash?'<span class="warn">MD5</span>':esc(r.user?T("waiting"):T("off"));
+  $("s-link").innerHTML=r.present?'<span class="ok">'+esc(T("agent-v")+" "+r.agent)+"</span>":'<span class="muted">'+esc(T("quiet"))+"</span>";
+  $("s-wifi").textContent=S.wifi.setup?"AP":S.wifi.rssi+" dBm";
+  $("s-score").textContent=r.user?r.score:"—";
+  $("hash-panel").style.display=r.need_hash&&r.present?"block":"none";
+  if(r.unlock&&r.unlock.n!==lastUnlocks){if(lastUnlocks>=0&&r.unlock.n>lastUnlocks)toast("🏆 "+r.unlock.title);lastUnlocks=r.unlock.n;if(location.hash=="#trophies")loadAch()}
+  if(r.key!==lastKey){lastKey=r.key;loadAch()}
+  renderSystem();
 }
-$('wifi-form').onsubmit=e=>{e.preventDefault();post('/api/wifi',new FormData(e.target));$('wifi').innerHTML='<p>Salvo. Reiniciando; volte para o Wi-Fi da sua casa e abra http://gbalink.local/</p>'};
-$('login').onsubmit=e=>{e.preventDefault();post('/api/ra/login',new FormData(e.target)).then(refresh);e.target.password.value=''};
-$('logout').onclick=()=>post('/api/ra/logout',{}).then(refresh);
-$('rom').onchange=async e=>{const f=e.target.files[0];if(!f)return;await post('/api/ra/hash',{md5:md5(await f.arrayBuffer())});e.target.value='';refresh()};
-refresh();setInterval(refresh,2000);
+async function poll(){try{S=await api("/api/status");render();if(location.hash=="#saves")loadSaves(true)}catch(e){$("who").textContent=T("offline")}setTimeout(poll,2500)}
+
+// ---- achievements
+async function loadAch(){ACH=await api("/api/achievements");if(!Array.isArray(ACH))ACH=[];renderAch()}
+function renderAch(){const f=$("t-filter").value,r=S.ra||{};
+  $("t-head").textContent=r.loaded?F("count",r.unlocked,r.total,r.points):T("no-set");
+  $("t-list").innerHTML=ACH.filter(a=>f=="all"||(f=="locked")!=a.unlocked).map(a=>'<div class="item'+(a.unlocked?"":" locked")+'"><img loading="lazy" src="'+esc(a.badge)+'" alt=""><div class="grow"><div class="t">'+esc(a.title)+'</div><div class="small muted">'+esc(a.description)+(a.progress?' · '+esc(a.progress):"")+'</div></div><span class="pts">'+a.points+'</span></div>').join("")||'<p class="muted">'+esc(T("no-set"))+"</p>"}
+
+// ---- library
+async function loadLib(){[LIB,PLAYED]=await Promise.all([api("/api/library"),api("/api/played")]);renderLib()}
+function renderLib(){if(!Array.isArray(LIB))return;const r=S.ra||{};const keys=new Set([...LIB.map(g=>g.key),...Object.keys(PLAYED||{})]);
+  const rows=[...keys].map(k=>{const g=LIB.find(x=>x.key==k)||{key:k},p=(PLAYED||{})[k]||{};return{...g,...p,key:k}}).sort((a,b)=>(b.last||0)-(a.last||0)||String(a.name||a.key).localeCompare(b.name||b.key));
+  $("lib-table").innerHTML="<tr><th></th><th>"+esc(T("game"))+'</th><th class="hide-s">'+esc(T("code"))+"</th><th>MD5</th><th>"+esc(T("save-type"))+'</th><th>'+esc(T("time"))+'</th><th class="hide-s">🏆</th><th></th></tr>'+
+  rows.map(g=>'<tr'+(g.key==r.key?' class="now"':"")+'><td><button class="b mini" data-fav="'+g.key+'" data-on="'+(g.fav?0:1)+'">'+(g.fav?"★":"☆")+'</button></td><td>'+esc((g.name||g.key).replace(/\.gba$/i,""))+'</td><td class="hide-s"><span class="tag">'+g.key+'</span></td><td>'+(g.md5?'<span class="tag y" title="'+g.md5+'">✓</span>':'<span class="tag n">—</span>')+'</td><td class="small">'+esc(g.save||"—")+'</td><td class="small">'+(g.secs?hms(g.secs):"—")+'</td><td class="hide-s small">'+(g.total?g.unlocked+"/"+g.total:"")+'</td><td>'+(g.md5?'<button class="x mini" data-del="'+g.key+'">✕</button>':"")+'</td></tr>').join("");
 }
+$("lib-table").onclick=async e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.fav){await api("/api/fav",{key:b.dataset.fav,on:b.dataset.on});loadLib()}
+  if(b.dataset.del&&confirm(T("forget-q"))){await api("/api/library/remove",{key:b.dataset.del});loadLib()}};
+
+// GBA header: game code 0xAC, version 0xBC, header checksum 0xBD; the Link names a game "CODE"+vv+cc.
+function headerKey(h){let code="";for(let i=0xAC;i<0xB0;i++){const c=h[i];code+=(c>=48&&c<=57)||(c>=65&&c<=90)||(c>=97&&c<=122)?String.fromCharCode(c):"_"}
+  const hx=n=>n.toString(16).toUpperCase().padStart(2,"0");return code+hx(h[0xBC])+hx(h[0xBD])}
+function saveType(bytes){const s=new TextDecoder("latin1").decode(bytes);
+  if(s.includes("FLASH1M_V"))return"FLASH1M";if(s.includes("FLASH512_V")||s.includes("FLASH_V"))return"FLASH";if(s.includes("EEPROM_V"))return"EEPROM";if(s.includes("SRAM_V")||s.includes("SRAM_F_V"))return"SRAM";return""}
+// MD5 of a whole file, a piece at a time (RFC 1321)
+function md5Init(){return{h:new Int32Array([1732584193,-271733879,-1732584194,271733878]),buf:new Uint8Array(64),n:0,len:0}}
+const K=new Int32Array(64).map((_,i)=>Math.floor(Math.abs(Math.sin(i+1))*4294967296)|0),R=[7,12,17,22,5,9,14,20,4,11,16,23,6,10,15,21];
+function md5Block(h,b,o){const w=new Int32Array(16);for(let i=0;i<16;i++)w[i]=b[o+i*4]|b[o+i*4+1]<<8|b[o+i*4+2]<<16|b[o+i*4+3]<<24;
+  let[a,bb,c,d]=h;for(let i=0;i<64;i++){let f,g;const r=i>>4;
+    if(r==0){f=(bb&c)|(~bb&d);g=i}else if(r==1){f=(d&bb)|(~d&c);g=(5*i+1)&15}else if(r==2){f=bb^c^d;g=(3*i+5)&15}else{f=c^(bb|~d);g=(7*i)&15}
+    const s=R[r*4+(i&3)];const t=d;d=c;c=bb;const x=(a+f+K[i]+w[g])|0;bb=(bb+((x<<s)|(x>>>(32-s))))|0;a=t}
+  h[0]=(h[0]+a)|0;h[1]=(h[1]+bb)|0;h[2]=(h[2]+c)|0;h[3]=(h[3]+d)|0}
+function md5Update(m,data){let i=0;m.len+=data.length;if(m.n){while(m.n<64&&i<data.length)m.buf[m.n++]=data[i++];if(m.n==64){md5Block(m.h,m.buf,0);m.n=0}}
+  for(;i+64<=data.length;i+=64)md5Block(m.h,data,i);while(i<data.length)m.buf[m.n++]=data[i++]}
+function md5Final(m){const bits=m.len*8,pad=new Uint8Array(((m.n<56?56:120)-m.n)+8);pad[0]=0x80;const dv=new DataView(pad.buffer);
+  dv.setUint32(pad.length-8,bits>>>0,true);dv.setUint32(pad.length-4,Math.floor(bits/4294967296),true);md5Update(m,pad);
+  return[...new Uint8Array(m.h.buffer)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function readRom(file,progress){const m=md5Init();let head=null,type="";const step=4<<20;
+  for(let at=0;at<file.size;at+=step){const part=new Uint8Array(await file.slice(at,Math.min(file.size,at+step)).arrayBuffer());
+    if(!head)head=part.slice(0,0xC0);if(!type)type=saveType(part);md5Update(m,part);if(progress)progress(at+part.length)}
+  return{key:headerKey(head),md5:md5Final(m),save:type,name:file.name}}
+async function scan(files){files=[...files].filter(f=>/\.gba$/i.test(f.name)&&f.size>=0xC0&&!/(^|\/)\./.test(f.webkitRelativePath||f.name));
+  if(!files.length)return $("lib-progress").textContent=T("no-roms");
+  let total=files.reduce((s,f)=>s+f.size,0),done=0,lines=[],rows=[];
+  for(const f of files){$("lib-progress").textContent=F("reading",f.name);
+    const g=await readRom(f,n=>{$("lib-progress").textContent=F("reading",f.name)+" "+Math.round(100*(done+n)/total)+"%"});done+=f.size;
+    lines.push([g.key,g.md5,g.save,g.name].join("\t"));rows.push(g)}
+  const r=await api("/api/library",{lines:lines.join("\n")});
+  $("lib-progress").textContent=F("lib-done",r.added||0,files.length);
+  $("lib-card").innerHTML='<div class="small muted">'+rows.map(g=>esc(g.name)+" · "+g.key+(g.save?" · "+g.save:"")).join("<br>")+"</div>";loadLib()}
+$("lib-dir").onchange=e=>scan(e.target.files);
+$("lib-files").onchange=e=>scan(e.target.files);
+$("hash-file").onchange=async e=>{const f=e.target.files[0];if(!f)return;$("hash-out").textContent=T("reading-short");
+  const g=await readRom(f,n=>$("hash-out").textContent=Math.round(100*n/f.size)+"%");
+  if(S.ra&&S.ra.key&&g.key!=S.ra.key){$("hash-out").textContent=F("wrong-rom",g.key,S.ra.key);return}
+  await api("/api/library",{lines:[g.key,g.md5,g.save,g.name].join("\t")});$("hash-out").textContent="MD5 "+g.md5}
+
+// ---- saves
+let SV={},DR={};
+async function loadSaves(quiet){[SV,DR]=await Promise.all([api("/api/saves"),api("/api/drive")]);renderSaves(quiet)}
+function renderSaves(){
+  $("sv-state").innerHTML=SV.busy?esc(T("sv-reading"))+" "+SV.progress+"%":SV.error?'<span class="warn">'+esc(say(SV.error))+"</span>":"";
+  const games=(SV.games||[]).filter(g=>g.copies.length);
+  $("sv-list").innerHTML=games.length?games.map(g=>'<h3 style="font-size:26px;margin:10px 0 6px">'+esc((g.name||g.key).replace(/\.gba$/i,""))+' <span class="tag">'+g.key+'</span> <span class="tag">'+esc(g.save||"?")+'</span></h3><div class="list">'+
+    g.copies.map((c,i)=>{const p=encodeURIComponent(c.path),eeprom=/EEPROM/.test(g.save)||(!g.save&&c.size<=8192);
+      return'<div class="item"><div class="grow"><div class="t">'+when(c.time)+(i==0?' <span class="tag y">'+esc(T("newest"))+"</span>":"")+'</div><div class="small muted">'+c.size+" bytes</div></div>"+
+      '<a class="btn mini" href="/api/saves/file?path='+p+'">'+esc(T("for-card"))+"</a>"+(eeprom?'<a class="btn b mini" href="/api/saves/file?fmt=emu&path='+p+'">'+esc(T("for-emu"))+"</a>":"")+
+      ((S.ra||{}).agent>=3&&g.key==(S.ra||{}).key?'<button class="b mini" data-restore="'+esc(c.path)+'">'+esc(T("restore"))+"</button>":"")+
+      '<button class="x mini" data-sdel="'+esc(c.path)+'">✕</button></div>'}).join("")+"</div>").join(""):'<p class="muted">'+esc(T("sv-none"))+"</p>";
+  const d=DR,box=$("dr-box");let h="";
+  if(d.state=="on"){h='<div class="row"><span class="grow">'+esc(F("dr-on",d.account||"?"))+(d.busy?" · "+esc(T("dr-"+d.busy)):"")+(d.queued?" · "+esc(F("dr-queued",d.queued)):"")+'</span><button class="b" data-dr="sync">'+esc(T("dr-sync"))+'</button><button class="x" data-dr="disconnect">'+esc(T("disconnect"))+"</button></div>";
+    if(d.versions&&d.versions.length)h+='<div class="list" style="margin-top:10px">'+d.versions.slice(0,30).map(v=>'<div class="item"><div class="grow"><div class="t" style="font-size:20px">'+esc(v.name)+'</div><div class="small muted">'+esc(new Date(v.time).toLocaleString(lang))+" · "+v.size+' bytes</div></div><button class="b mini" data-fetch="'+esc(v.id)+'">'+esc(T("download"))+"</button></div>").join("")+"</div>";
+    if(d.fetched)h+='<p><a class="btn" href="/api/drive/file">'+esc(F("dr-take",d.fetched))+"</a></p>"}
+  else if(d.state=="code")h='<p>'+esc(T("dr-code"))+' <a href="'+esc(d.url)+'" target="_blank">'+esc(d.url)+'</a></p><div class="code">'+esc(d.code)+'</div> <span class="muted">'+F("expires",d.expires)+"</span>";
+  else h='<div class="row"><button data-dr="connect">'+esc(T("connect"))+"</button>"+(d.state=="asking"?'<span class="muted">…</span>':"")+(d.error?'<span class="warn">'+esc(say(d.error))+"</span>":"")+"</div>";
+  if(box.dataset.h!==h){box.innerHTML=h;box.dataset.h=h}}
+$("sv-now").onclick=async()=>{await api("/api/saves/now",{});toast(T("sv-started"));setTimeout(loadSaves,1500)};
+$("sv-list").onclick=async e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.sdel&&confirm(T("del-q"))){await api("/api/saves/delete",{path:b.dataset.sdel});loadSaves()}
+  if(b.dataset.restore&&confirm(T("restore-q"))){const data=new Uint8Array(await (await fetch("/api/saves/file?path="+encodeURIComponent(b.dataset.restore))).arrayBuffer());
+    const hex=[...data].map(x=>x.toString(16).padStart(2,"0")).join("");const r=await api("/api/saves/restore?menu=1",hex);toast(r.ok?T("restored"):T("failed"))}};
+$("dr-box").onclick=async e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.dr){if(b.dataset.dr=="disconnect"&&!confirm(T("disconnect-q")))return;DR=await api("/api/drive",{do:b.dataset.dr});renderSaves()}
+  if(b.dataset.fetch){await api("/api/drive",{do:"fetch",id:b.dataset.fetch});toast(T("dr-fetching"))}};
+
+// ---- online
+function renderDiscord(){const d=S.discord||{};let h="";
+  if(d.state=="on"){let shown="";try{const a=d.shown;if(a)shown=a.name+(a.details?" · "+a.details:"")}catch(e){}
+    h='<div class="row"><span class="grow">'+esc(F("dc-on",d.account||"?"))+'</span><button class="x" data-dc="disconnect">'+esc(T("disconnect"))+"</button></div>"+(shown?'<p class="muted">'+esc(T("dc-shown"))+" "+esc(shown)+"</p>":"")}
+  else if(d.state=="code")h='<p>'+esc(T("dc-code"))+' <a href="'+esc(d.url)+'" target="_blank">discord.com/activate</a></p><div class="code">'+esc(d.code)+'</div> <span class="muted">'+F("expires",d.expires)+"</span>";
+  else h='<div class="row"><button data-dc="connect">'+esc(T("connect"))+"</button>"+(d.error?'<span class="warn">'+esc(d.error)+"</span>":"")+"</div>";
+  const box=$("dc-box");if(box.dataset.h!==h){box.innerHTML=h;box.dataset.h=h}}
+$("dc-box").onclick=async e=>{const b=e.target.closest("button");if(!b||!b.dataset.dc)return;if(b.dataset.dc=="disconnect"&&!confirm(T("disconnect-q")))return;await api("/api/discord",{do:b.dataset.dc})};
+async function loadMqtt(){const m=await api("/api/mqtt");$("mq-host").value=m.host||"";$("mq-port").value=m.port||1883;$("mq-user").value=m.user||"";$("mq-status").textContent=m.status||""}
+$("mq-save").onclick=async()=>{const m=await api("/api/mqtt",{host:$("mq-host").value,port:$("mq-port").value,user:$("mq-user").value,password:$("mq-pass").value});$("mq-status").textContent=m.status;toast(T("saved"))};
+
+// ---- system
+function renderSystem(){renderDiscord();const r=S.ra||{},u=S.update||{};
+  let h=r.user?'<div class="row"><span class="grow">'+esc(F("ra-on",r.user))+' · <a target="_blank" href="https://retroachievements.org/user/'+esc(r.user)+'">'+esc(T("profile"))+'</a></span><button class="x" id="ra-out">'+esc(T("logout"))+"</button></div>"
+    :'<div class="form"><label>'+esc(T("user"))+'</label><input id="ra-user" autocomplete="username"><label>'+esc(T("mq-pass"))+'</label><input id="ra-pass" type="password" autocomplete="current-password"></div><div class="row" style="margin-top:12px"><button id="ra-in">'+esc(T("login"))+"</button>"+(r.login==2?'<span class="bad">'+esc(T("login-failed"))+"</span>":r.login==1?"<span>…</span>":"")+"</div>";
+  const box=$("ra-box");if(box.dataset.h!==h){box.innerHTML=h;box.dataset.h=h}
+  let f='<div class="row"><span class="grow">'+esc(F("fw-now",S.version))+(u.latest?" · "+esc(F("fw-latest",u.latest)):"")+'</span><button class="b" data-fw="check">'+esc(T("fw-check"))+"</button>"+(u.newer?'<button data-fw="install">'+esc(F("fw-install",u.latest))+"</button>":"")+'</div><label class="row small" style="margin-top:10px"><input type="checkbox" data-fw="auto" '+(u.auto?"checked":"")+">"+esc(T("fw-auto"))+'</label><p class="note">'+esc(u.state||"")+"</p>";
+  const fb=$("fw-box");if(fb.dataset.h!==f){fb.innerHTML=f;fb.dataset.h=f}
+  $("wf-now").textContent=S.wifi.setup?T("wf-setup"):F("wf-on",S.wifi.ssid,S.wifi.ip,S.wifi.rssi);
+  if(document.activeElement!=$("set-tz"))$("set-tz").value=S.tz||"";if(document.activeElement!=$("set-gap"))$("set-gap").value=(S.agent||{}).gap_us||"";
+  $("ln-box").innerHTML=esc(F("ln-stats",r.link_words,r.link_repeats,r.link_mismatches,r.words,r.frame_ms,r.frames,r.aborted))+"<br>"+esc(F("ln-mem",S.memory,S.psram,(S.flash||{}).used,(S.flash||{}).total));
+  $("gba-game").disabled=$("gba-menu").disabled=!(r.present&&r.agent>=3);$("gba-state").textContent=r.present&&r.agent<3?T("gba-v2"):""}
+$("ra-box").onclick=async e=>{if(e.target.id=="ra-in"){await api("/api/ra/login",{user:$("ra-user").value,password:$("ra-pass").value});toast(T("logging-in"))}
+  if(e.target.id=="ra-out"&&confirm(T("logout-q")))await api("/api/ra/logout",{})};
+$("fw-box").onclick=async e=>{const b=e.target.closest("[data-fw]");if(!b)return;const a=b.dataset.fw;
+  if(a=="auto")return api("/update",{action:"auto",value:b.checked?1:0});if(a=="install"&&!confirm(T("fw-q")))return;await api("/update",{action:a});toast(T("fw-asked"))};
+$("gba-game").onclick=async()=>{if(!confirm(T("gba-game-q")))return;const r=await api("/api/gba/reset",{to:"game"});toast(r.ok?T("done"):T("failed"))};
+$("gba-menu").onclick=async()=>{if(!confirm(T("gba-menu-q")))return;const r=await api("/api/gba/reset",{to:"menu"});toast(r.ok?T("done"):T("failed"))};
+$("wf-scan").onclick=async()=>{$("wf-scan").disabled=true;const l=await api("/api/wifi/scan");$("wf-scan").disabled=false;$("wf-list").innerHTML=(l||[]).map(n=>'<option value="'+esc(n.ssid)+'">'+n.rssi+" dBm</option>").join("");toast(F("wf-found",(l||[]).length))};
+$("wf-save").onclick=async()=>{if(!$("wf-ssid").value||!confirm(T("wf-q")))return;await api("/api/wifi",{ssid:$("wf-ssid").value,password:$("wf-pass").value});toast(T("restarting"))};
+$("set-save").onclick=async()=>{await api("/api/settings",{tz:$("set-tz").value,gap:$("set-gap").value});toast(T("saved"))};
+$("restart").onclick=async()=>{if(confirm(T("restart-q"))){await api("/api/restart",{});toast(T("restarting"))}};
+async function loadLog(){$("log").textContent=(await api("/api/log")).text||"";loadMqtt()}
+$("t-filter").onchange=renderAch;
+$("lang").innerHTML=CODES.map(c=>'<option value="'+c+'">'+(NAMES[c]||c)+"</option>").join("");
+$("lang").onchange=e=>setLang(e.target.value);
+window.onhashchange=tab;
+setLang(CODES.includes(lang)?lang:"en").then(()=>{tab();poll();loadLib()});
+setInterval(()=>{if(location.hash=="#system")loadLog()},10000);
 </script>
+</body>
+</html>

@@ -17,6 +17,8 @@
 #include <setjmp.h>
 
 #include "json.h"
+#include "library.h"
+#include "played.h"
 #include "link.h"
 #include "ra.h"
 #include "rc_client.h"
@@ -33,8 +35,8 @@ static const uint32_t PROBE_MS = 2000, STALE_MS = 5000;
 
 static rc_client_t *rc;
 static SemaphoreHandle_t state_lock, link_lock;
-static String status = "starting", want_user, want_password, want_hash;
-static bool want_login, want_logout;
+static String want_user, want_password;
+static bool want_login, want_logout, want_reload;
 static volatile int login_state;                        // 0 idle or done, 1 in progress, 2 failed
 
 static uint16_t *slot;                                  // per RA word: 0 unwanted, WANTED, or snapshot index + 1
@@ -44,15 +46,18 @@ static uint32_t wanted;
 static bool list_changed, have_snapshot, full, in_frame;
 static jmp_buf frame_abort;
 
-static String game_title, game_key, shown_user, last_unlock;
-static bool game_loaded, need_hash;
-static uint32_t frames, aborted_frames, unlocked, total, frame_ms;
+static RaState pub;                                     // what the rest of the Link sees (state_lock)
+static String game_key, header_title, achievements = "[]";  // (state_lock)
+static String present_key;                              // the game whose agent answered last (state_lock)
+static bool game_loaded, need_hash, list_stale;
+static uint32_t frames, aborted_frames, frame_ms;
 
 static void set_status(const String &text) {
     xSemaphoreTake(state_lock, portMAX_DELAY);
-    if (status != text) logf("ra: %s", text.c_str());
-    status = text;
+    bool news = pub.status != text;
+    pub.status = text;
     xSemaphoreGive(state_lock);
+    if (news) logf("ra: %s", text.c_str());
 }
 
 static uint32_t gba_address(uint32_t ra) {
@@ -184,19 +189,70 @@ static void server_call(const rc_api_request_t *request, rc_client_server_callba
     free(body.data);
 }
 
+
 static void on_done(int result, const char *error_message, rc_client_t *, void *userdata) {
     *(int *)userdata = result;
     if (result != RC_OK) logf("ra: %s", error_message ? error_message : "request failed");
 }
 
+static String badge(const rc_client_achievement_t *a, bool locked = false) {
+    const char *url = locked && a->badge_locked_url ? a->badge_locked_url : a->badge_url;
+    return url ? String(url) : String("https://media.retroachievements.org/Badge/") + a->badge_name + (locked ? "_lock.png" : ".png");
+}
+
+// The game's achievements for the page, made again after an unlock.
+static void make_list() {
+    String s;
+    s.reserve(24576);
+    s = "[";
+    rc_client_achievement_list_t *list =
+        rc_client_create_achievement_list(rc, RC_CLIENT_ACHIEVEMENT_CATEGORY_PROMOTED, RC_CLIENT_ACHIEVEMENT_LIST_GROUPING_PROGRESS);
+    for (uint32_t b = 0; list && b < list->num_buckets; b++) {
+        for (uint32_t i = 0; i < list->buckets[b].num_achievements; i++) {
+            const rc_client_achievement_t *a = list->buckets[b].achievements[i];
+            if (s.length() > 1) s += ",";
+            s += "{\"title\":" + json(a->title) + ",\"description\":" + json(a->description) + ",\"points\":" + String(a->points) +
+                 ",\"unlocked\":" + json((bool)a->unlocked) + ",\"progress\":" + json(a->measured_progress) +
+                 ",\"percent\":" + String((int)a->measured_percent) + ",\"badge\":" + json(badge(a, !a->unlocked)) + "}";
+        }
+    }
+    if (list) rc_client_destroy_achievement_list(list);
+    s += "]";
+    xSemaphoreTake(state_lock, portMAX_DELAY);
+    achievements = s;
+    xSemaphoreGive(state_lock);
+}
+
+static void summary_to_pub() {
+    rc_client_user_game_summary_t summary;
+    rc_client_get_user_game_summary(rc, &summary);
+    xSemaphoreTake(state_lock, portMAX_DELAY);
+    pub.unlocked = summary.num_unlocked_achievements;
+    pub.total = summary.num_promoted_achievements;
+    pub.points = summary.points_unlocked;
+    uint32_t unlocked = pub.unlocked, total = pub.total;
+    String key = game_key;
+    xSemaphoreGive(state_lock);
+    played_ra(key, unlocked, total);
+}
+
 static void on_event(const rc_client_event_t *event, rc_client_t *) {
     switch (event->type) {
-        case RC_CLIENT_EVENT_ACHIEVEMENT_TRIGGERED:
+        case RC_CLIENT_EVENT_ACHIEVEMENT_TRIGGERED: {
+            const rc_client_achievement_t *a = event->achievement;
+            time_t now = time(nullptr);
             xSemaphoreTake(state_lock, portMAX_DELAY);
-            last_unlock = String(event->achievement->title) + " (" + String(event->achievement->points) + ")";
+            pub.unlock_title = a->title;
+            pub.unlock_description = a->description;
+            pub.unlock_points = a->points;
+            pub.unlock_badge = badge(a);
+            pub.unlock_at = now > 1700000000 ? (uint32_t)now : 0;
+            pub.unlocks++;
             xSemaphoreGive(state_lock);
-            logf("ra: UNLOCKED %s", event->achievement->title);
+            logf("ra: UNLOCKED %s: %s (%u)", a->title, a->description, (unsigned)a->points);
+            list_stale = true;
             break;
+        }
         case RC_CLIENT_EVENT_GAME_COMPLETED:
             logf("ra: game completed");
             break;
@@ -210,7 +266,7 @@ static void on_event(const rc_client_event_t *event, rc_client_t *) {
 
 // ---------------------------------------------------------------- the game
 
-// What is running, from its cartridge header: "CODE-vv-cc title" (version, header checksum).
+// What is running, from its cartridge header: "CODEvvcc" (game code, version, header checksum) and its title.
 static bool probe(String &key, String &title) {
     uint8_t header[32];
     xSemaphoreTake(link_lock, portMAX_DELAY);
@@ -220,61 +276,79 @@ static bool probe(String &key, String &title) {
     char text[16];
     title = "";
     for (int i = 0; i < 12 && header[i] >= 0x20 && header[i] < 0x7F; i++) title += (char)header[i];
+    title.trim();
     key = "";
-    for (int i = 12; i < 16; i++) key += (char)(header[i] >= 0x20 && header[i] < 0x7F ? header[i] : '_');
+    for (int i = 12; i < 16; i++) key += (char)(isalnum(header[i]) ? header[i] : '_');
     snprintf(text, sizeof text, "%02X%02X", header[0x1C], header[0x1D]);
     key += text;
     return true;
 }
 
 static void unload_game() {
-    if (game_loaded) logf("ra: %s closed", game_title.c_str());
+    if (game_loaded) logf("ra: %s closed", pub.game.c_str());
     rc_client_unload_game(rc);
     game_loaded = false;
     memset(slot, 0, RA_SIZE / 2 * sizeof *slot);
     wanted = 0;
     full = have_snapshot = list_changed = false;
-    unlocked = total = 0;
+    xSemaphoreTake(state_lock, portMAX_DELAY);
+    pub.tracking = false;
+    pub.unlocked = pub.total = pub.points = pub.game_id = 0;
+    pub.presence = pub.icon = "";
+    achievements = "[]";
+    xSemaphoreGive(state_lock);
 }
 
-static bool start_game(const String &key, const String &title) {
+// A game appeared (or the one there got its MD5): the Link's own bookkeeping, then RetroAchievements.
+static void game_seen(const String &key, const String &title) {
     unload_game();
+    LibraryGame known;
+    bool have = library_get(key, known);
     xSemaphoreTake(state_lock, portMAX_DELAY);
     game_key = key;
-    game_title = title;
+    header_title = title;
+    pub.game = have && known.name.length() ? known.name : title;
+    int dot = pub.game.lastIndexOf('.');
+    if (dot > 0 && pub.game.length() - dot <= 4) pub.game = pub.game.substring(0, dot);
     xSemaphoreGive(state_lock);
-    Preferences prefs;
-    prefs.begin("hash", true);
-    String hash = prefs.getString(key.c_str(), "");
-    prefs.end();
-    need_hash = hash.length() != 32;
-    if (need_hash) {
-        set_status("game " + title + " (" + key + ") needs the MD5 of its ROM: open the web page");
+    played_start(key);
+    need_hash = !have || known.md5.length() != 32;
+}
+
+static bool load_ra() {
+    String md5 = library_md5(game_key);
+    if (md5.length() != 32) {
+        need_hash = true;
+        set_status("this game needs the MD5 of its ROM: open the page, Library");
         return false;
     }
     int result = RC_NO_RESPONSE;
-    rc_client_begin_load_game(rc, hash.c_str(), on_done, &result);
-    if (result == RC_NO_GAME_LOADED) {              // not a ROM the site knows: ask for the MD5 again
+    rc_client_begin_load_game(rc, md5.c_str(), on_done, &result);
+    if (result == RC_NO_GAME_LOADED) {  // not a ROM the site knows
         need_hash = true;
-        set_status("RetroAchievements does not know this ROM (" + title + ", MD5 " + hash + ")");
+        set_status("RetroAchievements does not know this ROM (MD5 " + md5 + ")");
         return false;
     }
     if (result != RC_OK) {
-        set_status("could not load " + title + " from RetroAchievements, trying again");
+        set_status("could not load the game from RetroAchievements, trying again");
         return false;
     }
-    rc_client_user_game_summary_t summary;
-    rc_client_get_user_game_summary(rc, &summary);
+    const rc_client_game_t *info = rc_client_get_game_info(rc);
     xSemaphoreTake(state_lock, portMAX_DELAY);
-    game_title = rc_client_get_game_info(rc)->title;
-    unlocked = summary.num_unlocked_achievements;
-    total = summary.num_promoted_achievements;
+    pub.game = info->title;
+    pub.game_id = info->id;
+    pub.icon = info->badge_url ? String(info->badge_url)
+               : info->badge_name && info->badge_name[0] ? String("https://media.retroachievements.org/Images/") + info->badge_name + ".png"
+                                                         : String();
+    pub.tracking = true;
     xSemaphoreGive(state_lock);
     game_loaded = true;
+    need_hash = false;
     frames = aborted_frames = 0;
-    set_status("playing " + game_title);
-    logf("ra: %lu of %lu achievements unlocked, watching %lu words", (unsigned long)unlocked, (unsigned long)total,
-         (unsigned long)wanted);
+    summary_to_pub();
+    make_list();
+    set_status("playing " + pub.game);
+    logf("ra: %u of %u achievements unlocked, watching %u words", (unsigned)pub.unlocked, (unsigned)pub.total, (unsigned)wanted);
     return true;
 }
 
@@ -295,7 +369,8 @@ static void do_login(const String &user, const String &password, const String &t
     prefs.putString("user", info->username);
     prefs.putString("token", info->token);
     xSemaphoreTake(state_lock, portMAX_DELAY);
-    shown_user = info->display_name;
+    pub.user = info->display_name;
+    pub.score = info->score + info->score_casual;
     xSemaphoreGive(state_lock);
     logf("ra: logged in as %s", info->display_name);
 }
@@ -306,32 +381,38 @@ static void frame() {
         rc_client_do_frame(rc);
         frames++;
     } else {
-        aborted_frames++;                           // something was missing: nothing was tested
+        aborted_frames++;  // something was missing: nothing was tested
     }
     in_frame = false;
+}
+
+static void presence() {  // the game's line of what goes on, every few seconds
+    static uint32_t next;
+    if ((int32_t)(millis() - next) < 0) return;
+    next = millis() + 5000;
+    char line[128] = "";
+    if (rc_client_has_rich_presence(rc)) rc_client_get_rich_presence_message(rc, line, sizeof line);
+    xSemaphoreTake(state_lock, portMAX_DELAY);
+    pub.presence = line;
+    xSemaphoreGive(state_lock);
 }
 
 // ---------------------------------------------------------------- task
 
 static void ra_task(void *) {
-    uint32_t next_probe = 0, next_login = 0, alive = 0;
-    for (;; delay(game_loaded ? 2 : 100)) {
+    uint32_t next_probe = 0, next_login = 0, alive = 0, next_load = 0;
+    for (;; delay(game_loaded ? 2 : 50)) {
         xSemaphoreTake(state_lock, portMAX_DELAY);
-        bool login = want_login, logout = want_logout;
-        String user = want_user, password = want_password, hash = want_hash;
-        want_login = want_logout = false;
-        want_password = want_hash = "";
+        bool login = want_login, logout = want_logout, reload = want_reload;
+        String user = want_user, password = want_password;
+        want_login = want_logout = want_reload = false;
+        want_password = "";
         xSemaphoreGive(state_lock);
 
-        if (hash.length() && game_key.length()) {
-            Preferences prefs;
-            prefs.begin("hash");
-            prefs.putString(game_key.c_str(), hash);
-            prefs.end();
-            logf("ra: MD5 %s kept for %s", hash.c_str(), game_key.c_str());
-            unload_game();
-            game_key = "";
-            next_probe = 0;
+        if (reload && game_key.length()) {  // the library changed: look at the game again
+            String key = game_key, title = header_title;
+            game_seen(key, title);
+            next_load = 0;
         }
         if (logout) {
             unload_game();
@@ -341,16 +422,45 @@ static void ra_task(void *) {
             prefs.remove("user");
             prefs.remove("token");
             xSemaphoreTake(state_lock, portMAX_DELAY);
-            shown_user = "";
+            pub.user = "";
             xSemaphoreGive(state_lock);
             logf("ra: logged out");
+            next_load = 0;
         }
+
+        // The game, RetroAchievements or not.
+        if ((int32_t)(millis() - next_probe) >= 0) {
+            next_probe = millis() + (game_loaded ? PROBE_MS * 5 : PROBE_MS);
+            String key, title;
+            if (probe(key, title)) {
+                alive = millis();
+                xSemaphoreTake(state_lock, portMAX_DELAY);
+                present_key = key;
+                xSemaphoreGive(state_lock);
+                if (key != game_key) game_seen(key, title), next_load = 0;
+            } else if (millis() - alive > STALE_MS) {
+                xSemaphoreTake(state_lock, portMAX_DELAY);
+                present_key = "";
+                xSemaphoreGive(state_lock);
+                if (!game_loaded && !game_key.length()) set_status("waiting for a game with the link agent");
+            }
+        }
+        if (game_key.length() && millis() - alive > 60000) {  // switched off or back in the menu for a minute
+            unload_game();
+            game_key = "";
+            xSemaphoreTake(state_lock, portMAX_DELAY);
+            pub.game = "";
+            xSemaphoreGive(state_lock);
+            set_status("waiting for a game with the link agent");
+        }
+
         if (WiFi.status() != WL_CONNECTED) {
-            set_status("no network");
+            if (!game_loaded) set_status("no network");
             continue;
         }
         if (login) {
             do_login(user, password, "");
+            next_load = 0;
         } else if (!logged_in() && (int32_t)(millis() - next_login) >= 0) {
             next_login = millis() + 30000;
             Preferences prefs;
@@ -359,34 +469,23 @@ static void ra_task(void *) {
         }
         if (!logged_in()) {
             if (game_loaded) unload_game();
-            set_status("log in to RetroAchievements on the web page");
+            set_status("log in to RetroAchievements on the page");
             continue;
         }
-
-        if ((int32_t)(millis() - next_probe) >= 0) {
-            next_probe = millis() + PROBE_MS;
-            String key, title;
-            if (!probe(key, title)) {
-                if (!game_loaded) set_status("waiting for a game with the link agent");
-            } else if (key != game_key || (!game_loaded && !need_hash)) {
-                if (!start_game(key, title)) next_probe = millis() + 30000;
-                alive = millis();
-                continue;
+        if (!game_loaded) {
+            if (game_key.length() && (int32_t)(millis() - next_load) >= 0 && present_key.length()) {
+                if (!load_ra()) next_load = millis() + (need_hash ? 3600000 : 30000);
             }
+            continue;
         }
-        if (!game_loaded) continue;
         if (read_snapshot()) {
             alive = millis();
             frame();
-            rc_client_user_game_summary_t summary;
-            rc_client_get_user_game_summary(rc, &summary);
-            unlocked = summary.num_unlocked_achievements;
+            presence();
+            summary_to_pub();
+            if (list_stale) list_stale = false, make_list();
         } else if (millis() - alive > STALE_MS) {
-            rc_client_idle(rc);                     // paused, switched off or back in the menu: keep the session alive
-            if (millis() - alive > 60000) {
-                unload_game();
-                game_key = "";
-            }
+            rc_client_idle(rc);  // paused, switched off or back in the menu: keep the session alive
         }
     }
 }
@@ -396,18 +495,18 @@ static void ra_task(void *) {
 void ra_begin() {
     state_lock = xSemaphoreCreateMutex();
     link_lock = xSemaphoreCreateMutex();
+    pub.status = "starting";
     slot = (uint16_t *)ps_calloc(RA_SIZE / 2, sizeof *slot);
     if (!slot) {
-        status = "disabled: this board has no PSRAM";
-        return logf("ra: %s", status.c_str());
+        pub.status = "disabled: this board has no PSRAM";
+        return logf("ra: %s", pub.status.c_str());
     }
     link_begin();
     rc = rc_client_create(read_memory, server_call);
-    rc_client_set_hardcore_enabled(rc, 0);          // softcore only, see the note at the top
+    rc_client_set_hardcore_enabled(rc, 0);  // softcore only, see the note at the top
     rc_client_set_event_handler(rc, on_event);
     rc_client_set_get_time_millisecs_function(rc, [](const rc_client_t *) -> rc_clock_t { return millis(); });
-    rc_client_enable_logging(rc, RC_CLIENT_LOG_LEVEL_WARN,
-                             [](const char *message, const rc_client_t *) { logf("ra: %s", message); });
+    rc_client_enable_logging(rc, RC_CLIENT_LOG_LEVEL_WARN, [](const char *message, const rc_client_t *) { logf("ra: %s", message); });
     // Core 1: an exchange runs with this core's interrupts off, and Wi-Fi lives on core 0.
     xTaskCreatePinnedToCore(ra_task, "ra", 32768, nullptr, 1, nullptr, 1);
 }
@@ -428,41 +527,97 @@ void ra_logout() {
 }
 
 void ra_set_hash(const String &md5) {
-    String hash = md5;
-    hash.toLowerCase();
-    if (hash.length() != 32) return;
-    for (char c : hash)
-        if (!isxdigit((unsigned char)c)) return;
     xSemaphoreTake(state_lock, portMAX_DELAY);
-    want_hash = hash;
+    String key = game_key;
     xSemaphoreGive(state_lock);
+    if (!key.length()) return;
+    LibraryGame g{key, md5, "", ""};
+    if (library_set(g)) ra_library_changed();
+}
+
+void ra_library_changed() {
+    xSemaphoreTake(state_lock, portMAX_DELAY);
+    want_reload = true;
+    xSemaphoreGive(state_lock);
+}
+
+RaState ra_state() {
+    xSemaphoreTake(state_lock, portMAX_DELAY);
+    RaState copy = pub;
+    xSemaphoreGive(state_lock);
+    return copy;
+}
+
+String ra_present_key() {
+    xSemaphoreTake(state_lock, portMAX_DELAY);
+    String key = present_key;
+    xSemaphoreGive(state_lock);
+    return key;
+}
+
+String ra_achievements() {
+    xSemaphoreTake(state_lock, portMAX_DELAY);
+    String s = achievements;
+    xSemaphoreGive(state_lock);
+    return s;
 }
 
 String ra_json() {
     xSemaphoreTake(state_lock, portMAX_DELAY);
-    String s = String("{\"status\":") + json(status) + ",\"user\":" + json(shown_user) + ",\"login\":" + String(login_state) +
-               ",\"game\":" + json(game_title) + ",\"key\":" + json(game_key) + ",\"need_hash\":" + json((bool)need_hash) +
-               ",\"loaded\":" + json((bool)game_loaded) + ",\"unlocked\":" + String(unlocked) + ",\"total\":" + String(total) +
-               ",\"last_unlock\":" + json(last_unlock) + ",\"words\":" + String(wanted) + ",\"frame_ms\":" + String(frame_ms) +
-               ",\"frames\":" + String(frames) + ",\"aborted\":" + String(aborted_frames) + ",\"link_words\":" +
-               String(link_words) + ",\"link_repeats\":" + String(link_repeats) + ",\"link_mismatches\":" +
-               String(link_mismatches) + "}";
+    String s = String("{\"status\":") + json(pub.status) + ",\"user\":" + json(pub.user) + ",\"login\":" + String(login_state) +
+               ",\"score\":" + String(pub.score) + ",\"game\":" + json(pub.game) + ",\"header\":" + json(header_title) + ",\"key\":" + json(game_key) +
+               ",\"present\":" + json(present_key.length() > 0) + ",\"need_hash\":" + json((bool)need_hash) + ",\"loaded\":" + json((bool)game_loaded) +
+               ",\"id\":" + String(pub.game_id) + ",\"icon\":" + json(pub.icon) + ",\"presence\":" + json(pub.presence) +
+               ",\"unlocked\":" + String(pub.unlocked) + ",\"total\":" + String(pub.total) + ",\"points\":" + String(pub.points) +
+               ",\"unlock\":{\"title\":" + json(pub.unlock_title) + ",\"description\":" + json(pub.unlock_description) +
+               ",\"points\":" + String(pub.unlock_points) + ",\"badge\":" + json(pub.unlock_badge) + ",\"at\":" + String(pub.unlock_at) +
+               ",\"n\":" + String(pub.unlocks) + "},\"words\":" + String(wanted) + ",\"frame_ms\":" + String(frame_ms) +
+               ",\"frames\":" + String(frames) + ",\"aborted\":" + String(aborted_frames) + ",\"link_words\":" + String(link_words) +
+               ",\"link_repeats\":" + String(link_repeats) + ",\"link_mismatches\":" + String(link_mismatches) + ",\"agent\":" + String(link_version()) + "}";
     xSemaphoreGive(state_lock);
     return s;
+}
+
+bool gba_read(uint32_t address, uint8_t *out, int len) {
+    if (!link_lock || (address & 1) || (len & 1)) return false;
+    xSemaphoreTake(link_lock, portMAX_DELAY);
+    bool ok = link_hello() && link_read(address, out, len);
+    xSemaphoreGive(link_lock);
+    return ok;
 }
 
 String ra_peek(uint32_t address, int len) {
     uint8_t bytes[64];
     len = constrain(len, 2, (int)sizeof bytes) & ~1;
-    if (!link_lock || (address & 1)) return "";
-    xSemaphoreTake(link_lock, portMAX_DELAY);
-    bool ok = link_hello() && link_read(address, bytes, len);
-    xSemaphoreGive(link_lock);
+    if (!gba_read(address, bytes, len)) return "";
     String s;
     char hex[4];
-    for (int i = 0; ok && i < len; i++) {
+    for (int i = 0; i < len; i++) {
         snprintf(hex, sizeof hex, "%02X", bytes[i]);
         s += hex;
     }
     return s;
+}
+
+int gba_agent() { return link_version(); }
+
+bool gba_write(uint32_t address, const uint8_t *data, int len) {
+    if (!link_lock) return false;
+    bool ok = true;
+    for (int at = 0; ok && at < len; at += 256) {  // the link held a piece at a time: RetroAchievements reads in between
+        xSemaphoreTake(link_lock, portMAX_DELAY);
+        ok = link_hello() && link_write(address + at, data + at, min(256, len - at));
+        xSemaphoreGive(link_lock);
+        delay(2);
+    }
+    return ok;
+}
+
+bool gba_reset(bool to_menu) {
+    if (!link_lock) return false;
+    xSemaphoreTake(link_lock, portMAX_DELAY);
+    bool ok = link_hello() && link_version() >= 3 && link_reset(to_menu);
+    xSemaphoreGive(link_lock);
+    if (ok) logf("gba: %s", to_menu ? "back to the EZ-Flash menu" : "game restarted");
+    return ok;
 }
