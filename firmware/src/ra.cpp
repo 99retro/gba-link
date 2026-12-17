@@ -22,6 +22,8 @@
 #include "link.h"
 #include "ra.h"
 #include "notice_art.h"
+#include "cheats_parse.h"
+#include <LittleFS.h>
 #include "rc_client.h"
 #include "rc_consoles.h"
 
@@ -522,6 +524,63 @@ static void flash_screen() {
     }
 }
 
+// ---- Cheats (cheats_parse.h): per game key, in /cheats/<key>.txt, put back twice a second.
+static std::vector<Cheat> cheats;
+static String cheats_for;  // whose list is in cheats ("" none loaded)
+
+static String cheats_path(const String &key) { return "/cheats/" + key + ".txt"; }
+
+String cheats_get(const String &key) {
+    File f = LittleFS.open(cheats_path(key), "r");
+    String text = f ? f.readString() : "";
+    return text;
+}
+
+String cheats_set(const String &key, const String &text) {
+    if (key.isEmpty() || key.indexOf('/') >= 0 || key.indexOf('.') >= 0 || text.length() > 8192) return "{\"ok\":false}";
+    std::vector<int> bad;
+    auto list = cheats_parse(text.c_str(), &bad);
+    LittleFS.mkdir("/cheats");
+    if (text.length()) {
+        File f = LittleFS.open(cheats_path(key), "w");
+        if (!f) return "{\"ok\":false}";
+        f.print(text);
+    } else LittleFS.remove(cheats_path(key));
+    xSemaphoreTake(state_lock, portMAX_DELAY);
+    cheats_for = "";  // read again by the task
+    xSemaphoreGive(state_lock);
+    String out = String("{\"ok\":true,\"codes\":") + list.size() + ",\"bad\":[";
+    for (size_t i = 0; i < bad.size(); i++) out += (i ? "," : "") + String(bad[i]);
+    logf("cheats: %s, %u codes", key.c_str(), (unsigned)list.size());
+    return out + "]}";
+}
+
+static void cheats_tick() {
+    static uint32_t next;
+    if ((int32_t)(millis() - next) < 0) return;
+    next = millis() + 500;
+    String key = ra_present_key();
+    if (key.isEmpty() || gba_agent() < 4) return;
+    xSemaphoreTake(state_lock, portMAX_DELAY);
+    bool stale = cheats_for != key;
+    xSemaphoreGive(state_lock);
+    if (stale) {
+        cheats = cheats_parse(cheats_get(key).c_str());
+        xSemaphoreTake(state_lock, portMAX_DELAY);
+        cheats_for = key;
+        xSemaphoreGive(state_lock);
+        if (cheats.size()) logf("cheats: %u on for %s", (unsigned)cheats.size(), key.c_str());
+    }
+    if (cheats.empty()) return;
+    xSemaphoreTake(link_lock, portMAX_DELAY);
+    bool ok = link_hello();
+    for (const Cheat &c : cheats) {
+        uint8_t v[2] = {(uint8_t)c.value, (uint8_t)(c.value >> 8)};
+        ok = ok && link_poke(c.address, v, c.size);
+    }
+    xSemaphoreGive(link_lock);
+}
+
 static void ra_task(void *) {
     uint32_t next_probe = 0, next_login = 0, alive = 0, next_load = 0;
     for (;; delay(game_loaded ? 2 : 50)) {
@@ -532,6 +591,7 @@ static void ra_task(void *) {
         want_password = "";
         xSemaphoreGive(state_lock);
         if (want_flash) want_flash = false, flash_screen();
+        cheats_tick();
 
         if (reload && game_key.length()) {  // the library changed: look at the game again
             String key = game_key, title = header_title;

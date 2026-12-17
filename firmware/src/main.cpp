@@ -310,6 +310,11 @@ static void routes() {
     web.on("/api/diag/write", HTTP_POST, [] {
         send_json(String("{\"trace\":") + json(gba_write_trace(strtoul(web.arg("address").c_str(), nullptr, 16), strtoul(web.arg("byte").c_str(), nullptr, 16))) + "}");
     });
+    web.on("/api/cheats", [] {
+        String key = web.hasArg("key") ? web.arg("key") : ra_present_key();
+        if (web.method() == HTTP_POST) return send_json(cheats_set(key, web.arg("text")));
+        send_json(String("{\"key\":") + json(key) + ",\"text\":" + json(cheats_get(key)) + "}");
+    });
     web.on("/api/diag/flash", HTTP_POST, [] {
         gba_flash();
         send_json(String("{\"ok\":") + json(gba_agent() >= 4) + "}");

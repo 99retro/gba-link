@@ -152,6 +152,12 @@ pre.log{white-space:pre-wrap;word-break:break-word;font-size:16px;max-height:420
     <p data-t="hash-text">RetroAchievements names a game by the MD5 of its whole ROM, which cannot be read through the link cable. Pick the same .gba file on your computer or phone: it is read here, in the browser, and only its MD5 goes to the Link. Or read the whole card at once in Library.</p>
     <div class="row"><input type="file" id="hash-file" accept=".gba,.bin,.agb"><span id="hash-out" class="muted"></span></div>
   </div>
+  <div class="panel" id="ch-panel" hidden>
+    <h2 data-t="ch-title">Cheats</h2>
+    <textarea id="ch-text" rows="5" style="width:100%;font-family:monospace" spellcheck="false" placeholder="82025DE4 03E7"></textarea>
+    <div class="row" style="margin-top:10px"><button id="ch-save" data-t="save">Save</button><span id="ch-state" class="muted"></span></div>
+    <p class="note" data-t="ch-note">One code per line, for this game, kept on the Link and written into the game's memory twice a second (agent v4 on). CodeBreaker codes without encryption (3AAAAAAA 00VV, 8AAAAAAA VVVV) or address:value (02001234:63). A line that starts with # is off.</p>
+  </div>
 </section>
 
 <section id="trophies">
@@ -317,6 +323,8 @@ function renderAbout(game){
   $("g-about-text").textContent=s.extract;$("g-about-link").href=s.content_urls.desktop.page;
   $("g-about-img").hidden=!s.thumbnail;if(s.thumbnail)$("g-about-img").src=s.thumbnail.source;
 }
+async function loadCheats(){const key=(S.ra||{}).present?S.ra.key:"";$("ch-panel").hidden=!key||(S.ra||{}).agent<4;if(!key)return;
+  try{const c=await api("/api/cheats?key="+encodeURIComponent(key));$("ch-text").value=c.text;$("ch-state").textContent=""}catch(e){}}
 function render(){
   const r=S.ra||{};if(!S.version)return;
   $("who").textContent=(r.user?"★ "+r.user:T("not-logged"))+" · v"+S.version;
@@ -338,7 +346,7 @@ function render(){
   $("s-score").textContent=r.user?r.score:"—";
   $("hash-panel").style.display=r.need_hash&&r.present?"block":"none";
   if(r.unlock&&r.unlock.n!==lastUnlocks){if(lastUnlocks>=0&&r.unlock.n>lastUnlocks)toast("🏆 "+r.unlock.title);lastUnlocks=r.unlock.n;if(location.hash=="#trophies")loadAch()}
-  if(r.key!==lastKey){lastKey=r.key;loadAch()}
+  if(r.key!==lastKey){lastKey=r.key;loadAch();loadCheats()}
   renderSystem();
 }
 async function poll(){try{S=await api("/api/status");render();if(location.hash=="#saves")loadSaves(true)}catch(e){$("who").textContent=T("offline")}setTimeout(poll,2500)}
@@ -456,6 +464,8 @@ $("gba-game").onclick=async()=>{if(!confirm(T("gba-game-q")))return;const r=awai
 $("gba-menu").onclick=async()=>{if(!confirm(T("gba-menu-q")))return;const r=await api("/api/gba/reset",{to:"menu"});toast(r.ok?T("done"):T("failed"))};
 $("wf-scan").onclick=async()=>{$("wf-scan").disabled=true;const l=await api("/api/wifi/scan");$("wf-scan").disabled=false;$("wf-list").innerHTML=(l||[]).map(n=>'<option value="'+esc(n.ssid)+'">'+n.rssi+" dBm</option>").join("");toast(F("wf-found",(l||[]).length))};
 $("wf-save").onclick=async()=>{if(!$("wf-ssid").value||!confirm(T("wf-q")))return;await api("/api/wifi",{ssid:$("wf-ssid").value,password:$("wf-pass").value});toast(T("restarting"))};
+$("ch-save").onclick=async()=>{const r=await api("/api/cheats",{key:S.ra.key,text:$("ch-text").value});
+  $("ch-state").textContent=r.ok?F("ch-codes",r.codes)+(r.bad.length?" · "+F("ch-bad",r.bad.join(", ")):""):T("failed")};
 $("set-pass-save").onclick=async()=>{await api("/api/settings",{password:$("set-pass").value});toast(T("saved"))};
 $("set-save").onclick=async()=>{await api("/api/settings",{tz:$("set-tz").value,gap:$("set-gap").value});toast(T("saved"))};
 $("restart").onclick=async()=>{if(confirm(T("restart-q"))){await api("/api/restart",{});toast(T("restarting"))}};

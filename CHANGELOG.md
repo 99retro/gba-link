@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.5 — 2026-12-17
+
+- **Cheats**, as on SAROO Link but with no kernel change: a Cheats panel on Home for the running game; the codes are kept on the Link (`/cheats/<key>.txt`) and written into its work RAM twice a second (agent v4 on). CodeBreaker codes without encryption (`3AAAAAAA 00VV`, `8AAAAAAA VVVV`, master codes skipped) or `address:value`; encrypted codes are named as not understood. Checked on the cartridge with Castlevania (a byte the game leaves alone). Host test: `tools/test_cheats.cpp`.
+
 ## 0.3.4 — 2026-12-17
 
 - **What the game is**, as on SAROO Link: Home shows the summary and picture of the running game's Wikipedia page, in the page's language or else English, fetched by the browser (`docs/img/web-home-wiki.png`).

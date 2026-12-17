@@ -29,7 +29,7 @@ What's done is in [CHANGELOG.md](CHANGELOG.md). What's next, roughly in order:
 - [x] Status LED on the board (0.3.2): gold blinking after an unlock, green with a game, blue while the Wi-Fi setup network is up.
 - [x] A password for the web page, its API and updates over Wi-Fi (0.3.3).
 - [ ] The badge in the box on the GBA's screen (PS1/SAROO draw it in 16 colours).
-- [ ] Cheats per game (SAROO: Action Replay codes): GBA codes written through the agent each frame.
+- [x] Cheats per game (0.3.5): unencrypted CodeBreaker and address:value, written twice a second. Later: decrypt GameShark/Action Replay and encrypted CodeBreaker codes.
 - [ ] The cartridge's clock from NTP (the Omega DE has an RTC; needs a write path to its GPIO port, which the agent refuses today).
 - [x] What the game is: Wikipedia summary and picture on Home (0.3.4).
 - [ ] The Link's own screens in the EZ-Flash menu (SAROO/SC64 have a menu of their own).
