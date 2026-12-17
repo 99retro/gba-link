@@ -13,6 +13,7 @@ static const uint32_t BAUD = 115200;
 #define MAGIC_V5 0x4C05
 #define MAGIC_V6 0x4C06
 #define MAGIC_V7 0x4C07
+#define MAGIC_V8 0x4C08
 #define READ(offset) (((offset) >> 1) & 0x7FFF)
 #define SETPAGE(page) (0x8000 | (page))
 #define STATUS_MAGIC 0xC000
@@ -94,7 +95,7 @@ bool link_hello() {
     if (!idle()) return false;
     xfer(STATUS_MAGIC);
     int magic = xfer(STATUS_MAGIC);
-    version = magic == MAGIC_V7 ? 7 : magic == MAGIC_V6 ? 6 : magic == MAGIC_V5 ? 5 : magic == MAGIC_V4 ? 4 : magic == MAGIC_V3 ? 3 : magic == MAGIC_V2 ? 2 : 0;
+    version = magic == MAGIC_V8 ? 8 : magic == MAGIC_V7 ? 7 : magic == MAGIC_V6 ? 6 : magic == MAGIC_V5 ? 5 : magic == MAGIC_V4 ? 4 : magic == MAGIC_V3 ? 3 : magic == MAGIC_V2 ? 2 : 0;
     return version != 0;
 }
 
