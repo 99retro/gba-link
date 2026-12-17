@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2 — 2026-12-17
+
+- When Google Drive gets linked, the newest copy of every game the Link already kept goes up too, not only the copies made afterwards.
+
 ## 0.2.1 — 2026-12-17
 
 - **microSD manager** on the site (https://99retro.github.io/gba-link/roms.html): open the EZ-Flash's card in Chrome or Edge and see every game with its save type and its save; add, rename (the save follows) and delete games; download, replace (the old one is kept as `.sav.bak`) and back up every save at once. Nothing leaves the computer. The Link's Library has a button to it.

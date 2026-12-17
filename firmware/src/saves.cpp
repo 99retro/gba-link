@@ -166,6 +166,17 @@ String saves_json() {
     return s + "]}";
 }
 
+void saves_send_newest() {
+    File dir = LittleFS.open("/saves");
+    for (File d = dir ? dir.openNextFile() : File(); d; d = dir.openNextFile()) {
+        String key = d.name(), last = d.isDirectory() && library_key_ok(key) ? newest(key) : String();
+        if (!last.length()) continue;
+        LibraryGame game;
+        library_get(key, game);
+        drive_send(last, game.name.length() ? game.name : key);
+    }
+}
+
 bool saves_read(const String &path, bool emu, std::vector<uint8_t> &out, String &file_name) {
     if (!path_ok(path)) return false;
     File f = LittleFS.open(path, "r");

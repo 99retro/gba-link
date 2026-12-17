@@ -21,3 +21,5 @@ String saves_json();
 // False when the path is not one of the copies.
 bool saves_read(const String &path, bool emu, std::vector<uint8_t> &out, String &file_name);
 bool saves_delete(const String &path);
+// Queues the newest copy of every game for Google Drive (when Drive gets linked).
+void saves_send_newest();

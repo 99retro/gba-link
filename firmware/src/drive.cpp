@@ -21,6 +21,7 @@
 #include <esp_http_client.h>
 
 #include "drive_text.h"
+#include "saves.h"
 #include "json.h"
 
 void logf(const char *fmt, ...);
@@ -174,6 +175,7 @@ static void login() {
             keep();
             logf("drive: connected");
             state = ON;
+            saves_send_newest();  // what the Link already kept goes up too: the newest copy of each game
             want_sync = true;
             return;
         }
