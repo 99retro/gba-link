@@ -443,19 +443,27 @@ static bool notice_io(uint32_t address, uint8_t *data, int len, bool write) {
     return true;
 }
 
-// Keeps the link busy for ms: the agent draws the box again at each word (agent v6), so a word
-// every ~0.5 ms (a few lines of the screen) lets no game update keep the box away for long. The
-// link is held throughout; a yield every 10 ms keeps the watchdog and Wi-Fi fed.
-// flag: written first, with the link already held, so that no frame passes between the box
-// turning on and the pings (it blinked there).
+// Keeps the link busy for ms: the agent draws the box again at each word (agent v6/v7, late in the
+// VBlank), a word every ~0.5 ms. Castlevania leaves only the last few lines of the VBlank after its
+// own sprite updates, so no gap at all: a yield every 10 ms (1.8 ms without a word) beat against the
+// frame and the box blinked in pairs. This core's other tasks (web, saves) wait the few seconds;
+// Wi-Fi is on the other core. flag: written with the link already held, the pings straight after.
 static bool notice_ping(uint32_t ms, const uint8_t *flag = nullptr) {
+    UBaseType_t was = uxTaskPriorityGet(nullptr);
+    vTaskPrioritySet(nullptr, configMAX_PRIORITIES - 2);
     xSemaphoreTake(link_lock, portMAX_DELAY);
     bool ok = link_hello() && (!flag || link_write(NOTICE_FLAG, flag, 4));
-    for (uint32_t t0 = millis(), y = t0; ok && millis() - t0 < ms;) {
+    uint32_t worst = 0, over = 0, n = 0, last = micros();
+    for (uint32_t t0 = millis(); ok && millis() - t0 < ms;) {
         link_ping();
-        if (millis() - y >= 10) y = millis(), vTaskDelay(1);
+        uint32_t now = micros(), gap = now - last;
+        last = now, n++;
+        if (gap > worst) worst = gap;
+        if (gap > 2000) over++;
     }
     xSemaphoreGive(link_lock);
+    vTaskPrioritySet(nullptr, was);
+    if (ms > 1000) logf("gba: %u pings, worst gap %u us, %u over 2 ms", n, worst, over);
     return ok;
 }
 
@@ -543,11 +551,21 @@ static bool notice_show(const String &l1, const String &l2, const uint8_t *badge
     // stage, the flag's byte last, for a moment; then all zero.
     static const uint8_t stop = 0;
     notice_io(NOTICE_FLAG, (uint8_t *)&stop, 1, true);
-    memcpy(stage, old, 1024);
-    memcpy(stage + (NOTICE_PAL - NOTICE_STAGE), old_pal, 32);
-    bool back = notice_io(NOTICE_STAGE, stage, NOTICE_OAM - NOTICE_STAGE, true) &&
-                notice_io(NOTICE_OAM, old_oam, 32, true) && notice_io(NOTICE_FLAG, (uint8_t *)magic, 1, true);
-    notice_ping(200);
+    // What the game put there since the box went: a block it rewrote stays as the game has it (put
+    // back from 4 s before, Castlevania's streamed sprite tiles showed stale for frames: it blinked
+    // on the way out); only a block still the box's gets the game's old one. Then two late VBlanks.
+    vTaskDelay(pdMS_TO_TICKS(50));
+    static uint8_t now[1024];
+    uint8_t now_pal[32], now_oam[32];
+    bool fresh = notice_io(vram, now, 512, false) && notice_io(vram + (map_1d ? 0x200 : 0x400), now + 512, 512, false) &&
+                 notice_io(0x040047E0, now_pal, 32, false) && notice_io(0x040043E0, now_oam, 32, false);
+    uint8_t *pal_at = stage + (NOTICE_PAL - NOTICE_STAGE), *oam_at = stage + (NOTICE_OAM - NOTICE_STAGE);
+    memcpy(stage, fresh && memcmp(now, stage, 1024) ? now : old, 1024);
+    memcpy(pal_at, fresh && memcmp(now_pal, pal_at, 32) ? now_pal : old_pal, 32);
+    memcpy(oam_at, fresh && memcmp(now_oam, oam_at, 32) ? now_oam : old_oam, 32);
+    bool back = notice_io(NOTICE_STAGE, stage, NOTICE_FLAG - NOTICE_STAGE, true) &&
+                notice_io(NOTICE_FLAG, (uint8_t *)magic, 1, true);
+    notice_ping(40);
     memset(stage, 0, sizeof stage);
     back = notice_io(NOTICE_FLAG, stage, 4, true) && notice_io(NOTICE_STAGE, stage, sizeof stage, true) && back;
     logf("gba: notice %s%s", ok ? "shown" : "failed", back ? "" : ", NOT all put back");
