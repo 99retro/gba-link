@@ -291,6 +291,10 @@ static void routes() {
     web.on("/api/diag/write", HTTP_POST, [] {
         send_json(String("{\"trace\":") + json(gba_write_trace(strtoul(web.arg("address").c_str(), nullptr, 16), strtoul(web.arg("byte").c_str(), nullptr, 16))) + "}");
     });
+    web.on("/api/diag/flash", HTTP_POST, [] {
+        gba_flash();
+        send_json(String("{\"ok\":") + json(gba_agent() >= 4) + "}");
+    });
     web.on("/api/gba/reset", HTTP_POST, [] {
         if (gba_agent() < 3) return web.send(409, "application/json", "{\"ok\":false,\"why\":\"agent\"}");
         send_json(String("{\"ok\":") + json(gba_reset(web.arg("to") == "menu")) + "}");

@@ -5,7 +5,7 @@ What's done is in [CHANGELOG.md](CHANGELOG.md). What's next, roughly in order:
 ## Needs the console in hand
 - [x] Agent v3 on the cartridge (17/12): writes to work RAM land, *Restart the game* and *Back to the EZ-Flash menu* work.
 - [x] Save RAM writes with an SRAM game (Castlevania: Aria of Sorrow, 17/12): one byte changed and put back, checked.
-- [ ] Flash agent v4 and put a whole save back (v3 put late bytes one place off with Castlevania and the game hung; v4 refuses them, tested in mGBA). The Link reads it all back and fixes byte by byte before going to the menu.
+- [x] Agent v4 on the cartridge (17/12): a whole 32 KB save put back into Castlevania twice, read back identical, the game kept running (16 bytes fixed by the read-back pass, 785 with v3).
 - [ ] EEPROM games (Zelda): the agent writes but save RAM does not change while the EZ-Flash plays EEPROM. Write through the EEPROM protocol, or keep the microSD route (the site's manager).
 - [ ] Try more games with BOOT WITH ADDON (SRAM, FLASH 64K/128K, EEPROM 512): agent attaches, save copy size and content match `SAVER/*.sav`.
 - [ ] FLASH 128K saves: the Link can only read the bank the game selected; read both banks (switch bank through the agent, v4).

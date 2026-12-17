@@ -2,6 +2,7 @@
 
 ## 0.2.4 — 2026-12-17
 
+- `/api/diag/flash`: the unlock flash on demand, to check it on a game.
 - **Unlock flash**: with agent v4 the GBA's screen flashes white three times when an achievement unlocks (the agent now writes the blend registers 0x50-0x55, and no other I/O). Games that rewrite those registers every frame hide it.
 
 ## 0.2.3 — 2026-12-17

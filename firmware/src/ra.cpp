@@ -653,6 +653,8 @@ bool gba_write(uint32_t address, const uint8_t *data, int len) {
     return false;
 }
 
+void gba_flash() { want_flash = true; }
+
 String gba_write_trace(uint32_t address, uint8_t b) {
     xSemaphoreTake(link_lock, portMAX_DELAY);
     String out = link_write_trace(address, b);
