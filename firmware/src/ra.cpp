@@ -24,6 +24,8 @@
 #include "notice_art.h"
 #include "cheats_parse.h"
 #include <LittleFS.h>
+#include <PNGdec.h>
+#include <new>
 #include "rc_client.h"
 #include "rc_consoles.h"
 
@@ -31,7 +33,7 @@ extern const char *const LINK_VERSION;
 void logf(const char *fmt, ...);
 
 // RetroAchievements' view of GBA memory: IWRAM, then EWRAM, then save RAM.
-static String notice_line1, notice_line2;  // set with want_flash
+static String notice_line1, notice_line2, notice_badge_url;  // set with want_flash
 static volatile bool want_flash;  // set in the unlock event, served from ra_task (the link is busy in there)
 static const uint32_t RA_SIZE = 0x58000;
 static const uint32_t MAX_WORDS = 1024;                 // 2 kB a frame: about two frames a second
@@ -258,6 +260,7 @@ static void on_event(const rc_client_event_t *event, rc_client_t *) {
             list_stale = true;
             notice_line1 = a->title;
             notice_line2 = String("+") + a->points + " " + a->description;
+            notice_badge_url = badge(a);
             want_flash = true;
             break;
         }
@@ -453,7 +456,55 @@ static void notice_ping(uint32_t ms) {
 // The box at the top of the GBA's screen (agent v6), staged at the end of EWRAM. Only if the game
 // leaves that zeroed; after, the game's own tiles, palette and OAM go back through the stage and the
 // stage is zeroed again.
-static bool notice_show(const String &l1, const String &l2) {
+// The badge (a PNG from RetroAchievements, 64x64) as 16x16 RGBA for notice_art_badge: averaged in
+// 4x4 blocks (any size divisible by 16), see-through blended over the box's colour.
+static uint32_t badge_sum[256][3];
+static int badge_w;
+static PNG *badge_png;
+static bool badge_rgba(const String &url, uint8_t out[16 * 16 * 4]) {
+    Body body = {};
+    esp_http_client_config_t config = {};
+    config.url = url.c_str();
+    config.timeout_ms = 15000;
+    config.crt_bundle_attach = esp_crt_bundle_attach;
+    config.event_handler = on_http;
+    config.user_data = &body;
+    esp_http_client_handle_t http = esp_http_client_init(&config);
+    bool ok = esp_http_client_perform(http) == ESP_OK && esp_http_client_get_status_code(http) == 200 && body.length;
+    esp_http_client_cleanup(http);
+    if (ok && !badge_png) {  // some 48 KB, kept in PSRAM
+        void *room = heap_caps_malloc(sizeof(PNG), MALLOC_CAP_SPIRAM);
+        if (room) badge_png = new (room) PNG;
+    }
+    ok = ok && badge_png;
+    memset(badge_sum, 0, sizeof badge_sum);
+    if (ok && badge_png->openRAM((uint8_t *)body.data, body.length, [](PNGDRAW *draw) -> int {
+            static uint16_t line[256];
+            if (draw->iWidth > 256) return 0;
+            badge_png->getLineAsRGB565(draw, line, PNG_RGB565_LITTLE_ENDIAN, 0x003A151E);  // the box (00BBGGRR)
+            int row = draw->y * 16 / badge_w;
+            for (int x = 0; x < draw->iWidth; x++) {
+                uint16_t c = line[x];
+                uint32_t *s = badge_sum[row * 16 + x * 16 / draw->iWidth];
+                s[0] += (c >> 11) << 3, s[1] += (c >> 5 & 63) << 2, s[2] += (c & 31) << 3;
+            }
+            return 1;
+        }) == PNG_SUCCESS) {
+        badge_w = badge_png->getHeight();
+        int w = badge_png->getWidth(), h = badge_w;
+        ok = w >= 16 && h >= 16 && w <= 256 && badge_png->decode(nullptr, 0) == PNG_SUCCESS;
+        badge_png->close();
+        uint32_t n = (uint32_t)(w / 16) * (h / 16);  // pixels per block (the rest of a size not divisible by 16 is a little brighter)
+        for (int i = 0; ok && i < 256; i++) {
+            for (int k = 0; k < 3; k++) out[i * 4 + k] = badge_sum[i][k] / n;
+            out[i * 4 + 3] = 255;
+        }
+    } else ok = false;
+    free(body.data);
+    return ok;
+}
+
+static bool notice_show(const String &l1, const String &l2, const uint8_t *badge) {
     static uint8_t stage[NOTICE_END - NOTICE_STAGE], old[1024], tiles[1024];
     uint8_t dispcnt[2], old_oam[32], old_pal[32];
     uint16_t pal[16], oam[16];
@@ -472,7 +523,8 @@ static bool notice_show(const String &l1, const String &l2) {
     if (!notice_io(vram, old, 512, false) || !notice_io(vram + (map_1d ? 0x200 : 0x400), old + 512, 512, false))
         return false;
     memset(tiles, 0, sizeof tiles);
-    notice_art(latin1(l1).c_str(), latin1(l2).c_str(), tiles, pal);
+    if (badge) notice_art_badge(latin1(l1).c_str(), latin1(l2).c_str(), badge, tiles, pal);
+    else notice_art(latin1(l1).c_str(), latin1(l2).c_str(), tiles, pal);
     notice_oam(map_1d, (const uint16_t *)old_oam, oam);
     for (int i = 0; i < 1024; i++) stage[notice_stage_at(map_1d, i)] = tiles[i];
     memcpy(stage + (NOTICE_PAL - NOTICE_STAGE), pal, 32);
@@ -505,7 +557,12 @@ static bool notice_show(const String &l1, const String &l2) {
 // An unlock on the GBA's own screen: the box (agent v6), or else three white flashes through the
 // blend registers (v4 on).
 static void flash_screen() {
-    if (gba_agent() >= 6 && notice_show(notice_line1, notice_line2)) return;
+    if (gba_agent() >= 6) {
+        static uint8_t badge[16 * 16 * 4];
+        bool have = notice_badge_url.length() && badge_rgba(notice_badge_url, badge);
+        if (notice_badge_url.length() && !have) logf("gba: no badge from %s", notice_badge_url.c_str());
+        if (notice_show(notice_line1, notice_line2, have ? badge : nullptr)) return;
+    }
     if (gba_agent() < 4) return;
     static const uint8_t bright[2] = {0xBF, 0x00}, full[1] = {16}, none[1] = {0};
     uint8_t saved[2];
@@ -814,7 +871,8 @@ bool gba_write(uint32_t address, const uint8_t *data, int len) {
     return false;
 }
 
-void gba_flash() {
+void gba_flash(const String &badge) {
+    notice_badge_url = badge.length() && !badge.startsWith("http") ? "https://media.retroachievements.org/Badge/" + badge + ".png" : badge;
     notice_line1 = "Conquista!";
     notice_line2 = "+10 GBA Link";
     want_flash = true;

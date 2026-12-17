@@ -316,7 +316,7 @@ static void routes() {
         send_json(String("{\"key\":") + json(key) + ",\"text\":" + json(cheats_get(key)) + "}");
     });
     web.on("/api/diag/flash", HTTP_POST, [] {
-        gba_flash();
+        gba_flash(web.arg("badge"));
         send_json(String("{\"ok\":") + json(gba_agent() >= 4) + "}");
     });
     web.on("/api/gba/reset", HTTP_POST, [] {

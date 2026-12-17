@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.6 — 2026-12-17
+
+- **The badge in the achievement box** (agent v6, no new kernel): the Link fetches the achievement's badge from RetroAchievements, shrinks it to 16x16 and draws it at the box's left in the 12 colours it uses most (the box's own palette has 13 free); 13 characters a line beside it. `POST /api/diag/flash` takes `badge=` (a badge number) to try it. Seen in mGBA; sent to the cartridge.
+
 ## 0.3.5 — 2026-12-17
 
 - **Cheats**, as on SAROO Link but with no kernel change: a Cheats panel on Home for the running game; the codes are kept on the Link (`/cheats/<key>.txt`) and written into its work RAM twice a second (agent v4 on). CodeBreaker codes without encryption (`3AAAAAAA 00VV`, `8AAAAAAA VVVV`, master codes skipped) or `address:value`; encrypted codes are named as not understood. Checked on the cartridge with Castlevania (a byte the game leaves alone). Host test: `tools/test_cheats.cpp`.

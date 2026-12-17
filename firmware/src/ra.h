@@ -30,4 +30,4 @@ String gba_write_trace(uint32_t address, uint8_t b);
 // Cheat codes per game key (cheats_parse.h): the text kept, and a JSON summary when set.
 String cheats_get(const String &key);
 String cheats_set(const String &key, const String &text);
-void gba_flash();  // the unlock flash, as a test (agent v4)  // diagnostics
+void gba_flash(const String &badge = "");  // badge: a RetroAchievements badge number or a PNG address  // the unlock flash, as a test (agent v4)  // diagnostics
