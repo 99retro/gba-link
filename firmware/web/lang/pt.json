@@ -137,6 +137,10 @@
 "ln-stats": "%s palavras lidas · %s blocos repetidos · %s pares que divergiram (pegos) · %s palavras vigiadas · %s ms por leitura · %s quadros avaliados, %s pulados",
 "ln-mem": "memória %s KB · PSRAM %s KB · flash %s de %s KB",
 "log-title": "Registro",
+"hash-pick": "Escolher o arquivo .gba",
+"ok": "OK",
+"cancel": "Cancelar",
+"ask-title": "Tem certeza?",
 "server": [
 [
 "waiting for a game with the link agent",

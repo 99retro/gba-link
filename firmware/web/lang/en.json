@@ -137,5 +137,9 @@
 "ln-stats": "%s words read · %s runs repeated · %s pairs that differed (caught) · %s words watched · %s ms a reading · %s frames evaluated, %s skipped",
 "ln-mem": "memory %s KB · PSRAM %s KB · flash %s of %s KB",
 "log-title": "Log",
+"hash-pick": "Pick the .gba file",
+"ok": "OK",
+"cancel": "Cancel",
+"ask-title": "Sure?",
 "server": []
 }

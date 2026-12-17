@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.9 — 2026-12-17
+
+- **The page in SAROO Link's pattern**: the mark, the language and the tabs in a column beside the page (over it on a phone), each tab with its pixel icon; the language a key with its flag that opens the list of them; every "are you sure?" in the page's own box instead of the browser's; picking the ROM file a key like the others. The game with no RetroAchievements icon yet shows a cartridge instead of a broken picture.
+- **A new mark**: the Game Boy Advance with a trophy on its screen and waves out of its link port, on a slab of its bezel (`tools/pixel_art.py` draws it, the page's icons and flags).
+
 ## 0.3.8 — 2026-12-17
 
 - **The achievement box without blinks** (agent v7, no new kernel): the flag goes on and the pings start under one hold of the link (it blinked twice as it came on); the pings run with no gap while the box shows, at most ~0.45 ms apart, above the web and saves tasks on that core (a yield every 10 ms left 1.8 ms without a word, beat against the frame and blinked in pairs); on the way out, a block of the game's graphics it rewrote meanwhile stays as the game has it (putting back the copy from 4 s before showed Castlevania's streamed sprite tiles stale for frames). The log shows the pings' worst gap. Checked on the cartridge with Castlevania: one blink is left now and then, when the game updates its sprites after the last line the box can be copied on. An agent v8 that copied on any line but the box's own garbled the game's own sprites on the cartridge and was dropped (it is still recognised).

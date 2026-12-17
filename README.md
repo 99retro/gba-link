@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="brand/logo-mark-dark.svg">
-    <img src="brand/logo-mark.svg" width="128" alt="GBA Link">
-  </picture>
+  <img src="brand/logo-mark.svg" width="128" alt="GBA Link">
 </p>
 
 <h1 align="center">GBA Link</h1>

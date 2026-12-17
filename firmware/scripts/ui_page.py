@@ -23,7 +23,4 @@ def page(root):
             use = "url(%s)" % name
             assert html.count(use) == 1, "web/index.html must use %s once" % name
             html = html.replace(use, "url(data:font/woff2;base64,%s)" % base64.b64encode(open(os.path.join(root, "web", name), "rb").read()).decode())
-    mark = open(os.path.join(root, "web", "mark.svg"), encoding="utf-8").read().strip()
-    assert html.count("<!--MARK-->") >= 1, "web/index.html must have <!--MARK-->"
-    html = html.replace("<!--MARK-->", mark)
     return html.replace("/*LANGS*/{}", '{"en":%s}' % texts["en"]).replace("/*LANG_CODES*/[]", json.dumps(sorted(texts)))
