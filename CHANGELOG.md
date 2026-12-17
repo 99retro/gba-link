@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 — 2026-12-17
+
+- **Achievement notice, agent v6** (`gba-link-kernel-1.03-v6-experimental.bin`): with v5 the box lasted a single frame on Castlevania, which streams its sprites into the same VRAM and owns the VCount interrupt. The box now waits at the end of EWRAM (0x0203F800, only when the game leaves that zeroed) and the agent draws it again at each serial interrupt while the ESP pings, for four seconds; then the game's tiles, palette and OAM go back the same way and that memory is zeroed. Agent v5 now gets the white flash.
+
 ## 0.3.0 — 2026-12-17
 
 - **Achievement notice on the GBA's screen** (kernel agent v5, `gba-link-kernel-1.03-v5-experimental.bin`): a box at the top with the achievement's title and points, for four seconds, drawn with four sprites (OAM 124-127, OBJ palette 15, the last tiles of OBJ VRAM). The agent puts them back every frame after the game's own OAM update; the game's sprites, palette and tiles are put back afterwards. With agent v4 the screen flashes instead.

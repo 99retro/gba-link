@@ -435,55 +435,63 @@ static bool notice_io(uint32_t address, uint8_t *data, int len, bool write) {
     return true;
 }
 
-// Page 7 stands for video memory (agent v5): OBJ VRAM 0x06010000 at 0x04008000, OAM at 0x04004000,
-// palettes at 0x04004400.
-#define P7_VRAM(a) (0x04000000u + 0x8000u + ((a) - 0x06010000u))
+// Keeps the link busy for ms: the agent draws the box again at each word (agent v6).
+static void notice_ping(uint32_t ms) {
+    for (uint32_t t0 = millis(); millis() - t0 < ms;) {
+        xSemaphoreTake(link_lock, portMAX_DELAY);
+        link_hello();
+        xSemaphoreGive(link_lock);
+        delay(1);
+    }
+}
 
-// The box at the top of the GBA's screen (agent v5): the game's tiles, OAM, palette and DISPSTAT
-// kept and put back after.
+// The box at the top of the GBA's screen (agent v6), staged at the end of EWRAM. Only if the game
+// leaves that zeroed; after, the game's own tiles, palette and OAM go back through the stage and the
+// stage is zeroed again.
 static bool notice_show(const String &l1, const String &l2) {
-    uint8_t dispcnt[2], stat[2], old_oam[32], old_pal[32], vram[0x600], art[0x600], tiles[1024];
+    static uint8_t stage[NOTICE_END - NOTICE_STAGE], old[1024], tiles[1024];
+    uint8_t dispcnt[2], old_oam[32], old_pal[32];
     uint16_t pal[16], oam[16];
-    if (!notice_io(0x04000000, dispcnt, 2, false) || !notice_io(0x04000004, stat, 2, false) ||
-        !notice_io(0x040043E0, old_oam, 32, false) || !notice_io(0x040047E0, old_pal, 32, false) ||
-        !notice_io(P7_VRAM(NOTICE_TILES), vram, sizeof vram, false))
+    if (!notice_io(NOTICE_STAGE, stage, sizeof stage, false)) return false;
+    for (uint8_t b : stage)
+        if (b) {
+            logf("gba: the game uses the end of EWRAM, no box");
+            return false;
+        }
+    if (!notice_io(0x04000000, dispcnt, 2, false) || !notice_io(0x040043E0, old_oam, 32, false) ||
+        !notice_io(0x040047E0, old_pal, 32, false))
         return false;
     bool map_1d = dispcnt[0] & 0x40;
+    // page 7 reads OBJ VRAM 0x06010000 on at 0x04008000
+    uint32_t vram = 0x04008000u + (NOTICE_TILES - 0x06010000u);
+    if (!notice_io(vram, old, 512, false) || !notice_io(vram + (map_1d ? 0x200 : 0x400), old + 512, 512, false))
+        return false;
     memset(tiles, 0, sizeof tiles);
     notice_art(latin1(l1).c_str(), latin1(l2).c_str(), tiles, pal);
     notice_oam(map_1d, (const uint16_t *)old_oam, oam);
-    memcpy(art, vram, sizeof art);
-    for (int i = 0; i < 1024; i++) art[notice_tile_at(map_1d, i)] = tiles[i];
-    static const uint8_t magic[4] = {0x49, 0x54, 0x4F, 0x4E}, off[4] = {0, 0, 0, 0};
-    uint8_t line[2] = {(uint8_t)(stat[0] | 0x20), NOTICE_LINE};
-    bool ok = notice_io(P7_VRAM(NOTICE_TILES), art, sizeof art, true) &&
-              notice_io(P7_VRAM(NOTICE_PAL), (uint8_t *)pal, 32, true) &&
-              notice_io(P7_VRAM(NOTICE_OAM), (uint8_t *)oam, 32, true);
-    if (ok) {
-        xSemaphoreTake(link_lock, portMAX_DELAY);
-        ok = link_hello() && link_poke(0x04000004, line, 2) && link_write(P7_VRAM(NOTICE_FLAG), magic, 4);
-        xSemaphoreGive(link_lock);
-    }
-    if (ok) delay(4000);
-    // Back: the game's own OAM and palette through the blocks, a few frames, then off.
-    notice_io(P7_VRAM(NOTICE_PAL), old_pal, 32, true);
-    notice_io(P7_VRAM(NOTICE_OAM), old_oam, 32, true);
-    delay(100);
-    xSemaphoreTake(link_lock, portMAX_DELAY);
-    bool back = link_hello() && link_write(P7_VRAM(NOTICE_FLAG), off, 4) && link_poke(0x04000004, stat, 2);
-    xSemaphoreGive(link_lock);
-    back = notice_io(P7_VRAM(NOTICE_TILES), vram, sizeof vram, true) && back;
+    for (int i = 0; i < 1024; i++) stage[notice_stage_at(map_1d, i)] = tiles[i];
+    memcpy(stage + (NOTICE_PAL - NOTICE_STAGE), pal, 32);
+    memcpy(stage + (NOTICE_OAM - NOTICE_STAGE), oam, 32);
+    static const uint8_t magic[4] = {0x49, 0x54, 0x4F, 0x4E};
+    bool ok = notice_io(NOTICE_STAGE, stage, NOTICE_FLAG - NOTICE_STAGE, true) &&
+              notice_io(NOTICE_FLAG, (uint8_t *)magic, 4, true);
+    if (ok) notice_ping(4000);
+    // Back: the game's own tiles, palette and OAM through the stage for a moment, then all zero.
+    memcpy(stage, old, 1024);
+    memcpy(stage + (NOTICE_PAL - NOTICE_STAGE), old_pal, 32);
+    memcpy(stage + (NOTICE_OAM - NOTICE_STAGE), old_oam, 32);
+    bool back = notice_io(NOTICE_STAGE, stage, NOTICE_FLAG - NOTICE_STAGE, true);
+    notice_ping(200);
+    memset(stage, 0, sizeof stage);
+    back = notice_io(NOTICE_FLAG, stage, 4, true) && notice_io(NOTICE_STAGE, stage, sizeof stage, true) && back;
     logf("gba: notice %s%s", ok ? "shown" : "failed", back ? "" : ", NOT all put back");
     return ok;
 }
 
-// An unlock on the GBA's own screen: the box (agent v5), or three white flashes through the blend
-// registers (v4).
+// An unlock on the GBA's own screen: the box (agent v6), or else three white flashes through the
+// blend registers (v4 on).
 static void flash_screen() {
-    if (gba_agent() >= 5) {
-        notice_show(notice_line1, notice_line2);
-        return;
-    }
+    if (gba_agent() >= 6 && notice_show(notice_line1, notice_line2)) return;
     if (gba_agent() < 4) return;
     static const uint8_t bright[2] = {0xBF, 0x00}, full[1] = {16}, none[1] = {0};
     uint8_t saved[2];
