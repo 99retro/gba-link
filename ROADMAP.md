@@ -27,7 +27,7 @@ What's done is in [CHANGELOG.md](CHANGELOG.md). What's next, roughly in order:
 
 ## What the sibling Links have (SAROO, SC64, PS1) and GBA Link does not yet
 - [x] Status LED on the board (0.3.2): gold blinking after an unlock, green with a game, blue while the Wi-Fi setup network is up.
-- [ ] A password for the web page and its API (SC64 Link).
+- [x] A password for the web page, its API and updates over Wi-Fi (0.3.3).
 - [ ] The badge in the box on the GBA's screen (PS1/SAROO draw it in 16 colours).
 - [ ] Cheats per game (SAROO: Action Replay codes): GBA codes written through the agent each frame.
 - [ ] The cartridge's clock from NTP (the Omega DE has an RTC; needs a write path to its GPIO port, which the agent refuses today).

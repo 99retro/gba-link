@@ -93,10 +93,14 @@ static String wifi_json() {
            ",\"rssi\":" + String((int)WiFi.RSSI()) + ",\"mac\":" + json(WiFi.macAddress()) + "}";
 }
 
+// Off unless set on the page: then every route asks for it (HTTP Basic, user "gba"), and so do
+// updates over Wi-Fi.
+static String web_password;
+
 static void api_status() {
     time_t now = time(nullptr);
     send_json(String("{\"version\":") + json(FW_VERSION) + ",\"uptime\":" + String(millis() / 1000) + ",\"time\":" + String(now > 1700000000 ? (uint32_t)now : 0) +
-              ",\"lang\":" + json(lang) + ",\"tz\":" + json(tz) + ",\"memory\":" + String(ESP.getFreeHeap() / 1024) + ",\"psram\":" + String(ESP.getFreePsram() / 1024) +
+              ",\"password\":" + json(web_password.length() > 0) + ",\"lang\":" + json(lang) + ",\"tz\":" + json(tz) + ",\"memory\":" + String(ESP.getFreeHeap() / 1024) + ",\"psram\":" + String(ESP.getFreePsram() / 1024) +
               ",\"flash\":{\"used\":" + String(LittleFS.usedBytes() / 1024) + ",\"total\":" + String(LittleFS.totalBytes() / 1024) + "}" +
               ",\"agent\":{\"gap_us\":" + String(link_gap_us) + "}" + ",\"wifi\":" + wifi_json() + ",\"ra\":" + ra_json() + ",\"mqtt\":" + json(mqtt_status()) +
               ",\"discord\":" + discord_json() + ",\"update\":" + update_json() + "}");
@@ -212,12 +216,27 @@ static void api_settings() {
         setenv("TZ", tz.c_str(), 1);
         tzset();
     }
+    if (web.hasArg("password")) {
+        prefs.putString("pass", web_password = web.arg("password"));
+        prefs.end();
+        logf("security: password %s from %s, restarting", web_password.length() ? "set" : "removed", web.client().remoteIP().toString().c_str());
+        ok();
+        link_restart("the password changed");  // so that updates over Wi-Fi ask for it too
+        return;
+    }
     if (web.hasArg("gap")) link_gap_us = constrain(web.arg("gap").toInt(), 40, 2000), prefs.putUInt("gap", link_gap_us);
     prefs.end();
     ok();
 }
 
 static void routes() {
+    web.addMiddleware([](WebServer &server, Middleware::Callback next) {
+        if (web_password.length() && !server.authenticate("gba", web_password.c_str())) {
+            server.requestAuthentication(BASIC_AUTH, "GBA Link");
+            return true;
+        }
+        return next();
+    });
     web.on("/", [] {
         web.sendHeader("Content-Encoding", "gzip");
         web.sendHeader("Cache-Control", "no-cache");
@@ -342,6 +361,7 @@ void setup() {
     prefs.begin("link", true);
     lang = prefs.getString("lang", "en");
     tz = prefs.getString("tz", "<-03>3");
+    web_password = prefs.getString("pass", "");
     link_gap_us = prefs.getUInt("gap", link_gap_us);
     prefs.end();
 
@@ -363,6 +383,7 @@ void setup() {
     MDNS.begin("gbalink");
     MDNS.addService("http", "tcp", 80);
     ArduinoOTA.setHostname("gbalink");
+    if (web_password.length()) ArduinoOTA.setPassword(web_password.c_str());
     ArduinoOTA.begin();
 
     routes();

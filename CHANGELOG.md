@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3 — 2026-12-17
+
+- **A password for the page**, as on SC64 Link: off by default; set in Settings, it guards the page, its API and updates over Wi-Fi (HTTP Basic, user `gba`). Checked on the device: 401 without it, 200 with it, open again once removed.
+
 ## 0.3.2 — 2026-12-17
 
 - **Status LED** on the ESP32-S3 board, as on SC64 Link: gold blinking for eight seconds after an unlock, green while a game's agent answers, blue blinking while the Wi-Fi setup network is up, dim white otherwise.

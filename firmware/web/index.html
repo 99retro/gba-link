@@ -241,8 +241,10 @@ pre.log{white-space:pre-wrap;word-break:break-word;font-size:16px;max-height:420
     <div class="form">
       <label data-t="set-tz">Time zone (POSIX)</label><input id="set-tz" placeholder="&lt;-03&gt;3">
       <label data-t="set-gap">Link pause (µs)</label><input id="set-gap" type="number" min="40" max="2000">
+      <label data-t="set-pass">Page password</label><input id="set-pass" type="password" autocomplete="new-password">
     </div>
-    <div class="row" style="margin-top:12px"><button id="set-save" data-t="save">Save</button><button class="x" id="restart" data-t="restart">Restart the Link</button></div>
+    <div class="row" style="margin-top:12px"><button id="set-save" data-t="save">Save</button><button id="set-pass-save" data-t="set-pass-save">Set password</button><button class="x" id="restart" data-t="restart">Restart the Link</button></div>
+    <p class="note" data-t="set-pass-note">Off by default. With a password, the page, its API and updates over Wi-Fi ask for it (user "gba"); empty removes it. The Link restarts.</p>
     <p class="note" data-t="set-note">The pause after each word on the cable: the agent's time to answer. Shorter is faster; if words go wrong, make it longer.</p>
   </div>
   <div class="panel">
@@ -423,6 +425,7 @@ $("gba-game").onclick=async()=>{if(!confirm(T("gba-game-q")))return;const r=awai
 $("gba-menu").onclick=async()=>{if(!confirm(T("gba-menu-q")))return;const r=await api("/api/gba/reset",{to:"menu"});toast(r.ok?T("done"):T("failed"))};
 $("wf-scan").onclick=async()=>{$("wf-scan").disabled=true;const l=await api("/api/wifi/scan");$("wf-scan").disabled=false;$("wf-list").innerHTML=(l||[]).map(n=>'<option value="'+esc(n.ssid)+'">'+n.rssi+" dBm</option>").join("");toast(F("wf-found",(l||[]).length))};
 $("wf-save").onclick=async()=>{if(!$("wf-ssid").value||!confirm(T("wf-q")))return;await api("/api/wifi",{ssid:$("wf-ssid").value,password:$("wf-pass").value});toast(T("restarting"))};
+$("set-pass-save").onclick=async()=>{await api("/api/settings",{password:$("set-pass").value});toast(T("saved"))};
 $("set-save").onclick=async()=>{await api("/api/settings",{tz:$("set-tz").value,gap:$("set-gap").value});toast(T("saved"))};
 $("restart").onclick=async()=>{if(confirm(T("restart-q"))){await api("/api/restart",{});toast(T("restarting"))}};
 async function loadLog(){$("log").textContent=(await api("/api/log")).text||"";loadMqtt()}
