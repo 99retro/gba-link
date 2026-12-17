@@ -9,12 +9,11 @@ static const int SC = 11, SD = 12, SI = 13;	// GBA pin names
 static const uint32_t BAUD = 115200;
 
 #define MAGIC 0x4C02
-#define READ 0x0000
-#define SETL(a) (0x4000 | ((a) & 0x3FFF))
-#define SETH(a) (0x8000 | (((a) >> 14) & 0x3FFF))
+#define READ(offset) (((offset) >> 1) & 0x7FFF)
+#define SETPAGE(page) (0x8000 | (page))
 #define STATUS_MAGIC 0xC000
-#define STATUS_LO 0xC001
-#define STATUS_HI 0xC002
+#define STATUS_STATE 0xC001
+#define MAX_RUN 30	// the agent's read counter wraps at 32
 
 static inline void lo(int p) { GPIO.out_w1tc = 1u << p; }
 static inline void hi(int p) { GPIO.out_w1ts = 1u << p; }
@@ -65,38 +64,57 @@ static int IRAM_ATTR xfer(uint16_t w) {
 
 static uint32_t runs, repeats;
 
-// One run of n READs (n <= 64). The answer to word i arrives with word i + 1;
-// the run ends by asking for the address, which proves no word was dropped.
-static bool readRun(uint32_t addr, uint8_t* out, int n) {
-	static int rx[64 + 5];
+// 64 KiB pages the agent can reach. -1: not readable.
+static int pageOf(uint32_t addr) {
+	switch (addr >> 24) {
+	case 2: return (addr >> 16) & 3;
+	case 3: return 4;
+	case 0xE: return 5;
+	case 8: return addr < 0x08010000 ? 6 : -1;
+	case 4: return 7;
+	}
+	return -1;
+}
+
+// One run of n READs inside a page. The answer to word i arrives with word
+// i + 1; the run ends by asking for the read counter, which proves no word
+// was dropped.
+static bool readRun(int page, uint32_t offset, uint8_t* out, int n) {
+	int rx[MAX_RUN + 3];
 	int k = 0;
-	rx[k++] = xfer(SETH(addr));
-	rx[k++] = xfer(SETL(addr));
-	for (int i = 0; i < n; i++) rx[k++] = xfer(READ);
-	rx[k++] = xfer(STATUS_LO);
-	rx[k++] = xfer(STATUS_HI);
+	rx[k++] = xfer(SETPAGE(page));
+	for (int i = 0; i < n; i++) rx[k++] = xfer(READ(offset + i * 2));
+	rx[k++] = xfer(STATUS_STATE);
 	rx[k++] = xfer(STATUS_MAGIC);
 	runs++;
-	uint32_t end = (addr & 0x0FFFFFFF) + 2 * n;
-	if (rx[n + 3] != (int)(end & 0xFFFF) || rx[n + 4] != (int)(end >> 16)) return false;
+	if (rx[n + 2] != (page << 8 | n)) return false;
 	for (int i = 0; i < n; i++) {
-		if (rx[i + 3] < 0) return false;
-		out[i * 2] = rx[i + 3];
-		out[i * 2 + 1] = rx[i + 3] >> 8;
+		if (rx[i + 2] < 0) return false;
+		out[i * 2] = rx[i + 2];
+		out[i * 2 + 1] = rx[i + 2] >> 8;
 	}
 	return true;
 }
 
+// Read len bytes from an even address.
 static bool readMem(uint32_t addr, uint8_t* out, int len) {
 	while (len > 0) {
-		int n = len / 2 > 64 ? 64 : len / 2;
+		int page = pageOf(addr);
+		if (page < 0) return false;
+		uint32_t offset = addr & 0xFFFF;
+		int n = (len + 1) / 2;
+		if (n > MAX_RUN) n = MAX_RUN;
+		if (n > (int)(0x10000 - offset) / 2) n = (0x10000 - offset) / 2;
+		uint8_t buf[MAX_RUN * 2];
 		int tries = 0;
-		while (!readRun(addr, out, n)) {
+		while (!readRun(page, offset, buf, n)) {
 			repeats++;
 			if (++tries == 6) return false;
 			if (tries >= 3) delay(20);	// let a frame go by
 		}
-		addr += n * 2, out += n * 2, len -= n * 2;
+		int got = n * 2 > len ? len : n * 2;
+		memcpy(out, buf, got);
+		addr += got, out += got, len -= got;
 	}
 	return true;
 }
@@ -128,6 +146,12 @@ void loop() {
 	int m = xfer(STATUS_MAGIC);
 	Serial.printf("magic: %04X %s\n", m & 0xFFFF, m == MAGIC ? "OK" : "(esperado 4C02)");
 	if (m != MAGIC) return;
+	{	// raw view of one run, for when reads fail
+		uint16_t seq[] = {SETPAGE(0), READ(0x200), READ(0x202), READ(0x204), STATUS_STATE, STATUS_MAGIC, STATUS_MAGIC};
+		Serial.print("cru:");
+		for (uint16_t w : seq) Serial.printf(" %04X>%04X", w, xfer(w) & 0xFFFF);
+		Serial.println(" (esperado 4C02 8000 0A03 1811 261F 0003 4C02)");
+	}
 
 	uint8_t b[256];
 	if (readMem(0x080000A0, b, 16)) Serial.printf("titulo da ROM: %.12s  codigo: %.4s\n", (char*)b, (char*)b + 12);
