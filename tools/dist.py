@@ -31,7 +31,7 @@ def files(version, out):
     # the kernels: renamed to ezkernelnew.bin on the microSD, see README
     kernel = os.path.join(ROOT, "kernel")
     shutil.copy(os.path.join(kernel, "ezkernelnew-link-1.03.bin"), os.path.join(out, "gba-link-kernel-1.03.bin"))
-    shutil.copy(os.path.join(kernel, "ezkernelnew-link-1.03-v8.bin"), os.path.join(out, "gba-link-kernel-1.03-v8-experimental.bin"))
+    shutil.copy(os.path.join(kernel, "ezkernelnew-link-1.03-v7.bin"), os.path.join(out, "gba-link-kernel-1.03-v7-experimental.bin"))
     with zipfile.ZipFile(os.path.join(out, "gba-link-case.zip"), "w", zipfile.ZIP_DEFLATED) as z:
         case = os.path.join(docs, "case")
         for folder, _, names in sorted(os.walk(case)):
