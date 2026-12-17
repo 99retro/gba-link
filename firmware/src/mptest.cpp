@@ -22,10 +22,9 @@ static Res IRAM_ATTR xfer(uint16_t w, int b, uint32_t tailBits) {
 	const uint32_t bit = mhz * 1000000UL / BAUDS[b];
 	Res r = {false, 0xFFFF, 0, 0};
 	portDISABLE_INTERRUPTS();
+	// the GBA times the frame from SC falling: SC and the start bit go together
 	lo(SC);
 	uint32_t t = cc();
-	until(t, bit);
-	t = cc();
 	lo(SD);					// start bit
 	for (int i = 0; i < 16; i++) {
 		until(t, bit * (i + 1));
@@ -62,6 +61,57 @@ static Res IRAM_ATTR xfer(uint16_t w, int b, uint32_t tailBits) {
 	return r;
 }
 
+// Logic-analyser variant: sends w and records every change of SC/SD/SI from
+// the start bit on. siHalf: when SI goes low, in half bits from the start bit
+// (34 = start of stop bit, 36 = end of stop bit).
+static uint32_t evT[96]; static uint8_t evV[96]; static int evN;
+static void IRAM_ATTR xferTrace(uint16_t w, int b, int siHalf) {
+	const uint32_t mhz = getCpuFrequencyMhz();
+	const uint32_t bit = mhz * 1000000UL / BAUDS[b];
+	const uint32_t mask = (1u << SC) | (1u << SD) | (1u << SI);
+	evN = 0;
+	portDISABLE_INTERRUPTS();
+	// the GBA times the frame from SC falling: SC and the start bit go together
+	lo(SC);
+	uint32_t t = cc();
+	uint32_t last = GPIO.in & mask, now;
+	int step = -1;
+	while ((uint32_t)((now = cc()) - t) < bit * 80) {
+		uint32_t dt = now - t;
+		int h = dt / (bit / 2);
+		if (h != step) {			// act on half-bit boundaries
+			step = h;
+			if (h == siHalf) lo(SI);
+			if (!(h & 1)) {
+				int k = h / 2;	// 0 start, 1-16 data, 17 stop
+				if (k == 0) lo(SD);
+				else if (k <= 16) { if ((w >> (k - 1)) & 1) hi(SD); else lo(SD); }
+				else if (k == 17) hi(SD);
+			}
+		}
+		uint32_t v = GPIO.in & mask;
+		if (v != last && evN < 96) {
+			evT[evN] = dt / mhz;
+			evV[evN] = ((v >> SC) & 1) << 2 | ((v >> SD) & 1) << 1 | ((v >> SI) & 1);
+			evN++;
+			last = v;
+		}
+	}
+	hi(SC);
+	hi(SI);
+	portENABLE_INTERRUPTS();
+}
+
+static void trace(uint16_t w, int b, int siHalf) {
+	xferTrace(w, b, siHalf);
+	uint32_t us = 1000000UL / BAUDS[b];
+	Serial.printf("b%d si@%d tx %04X (fim tx %lu us):", b, siHalf, w, us * 18);
+	for (int i = 0; i < evN; i++)
+		if (evT[i] >= us * 17) Serial.printf(" %lu:D%dI%d", (unsigned long)evT[i], (evV[i] >> 1) & 1, evV[i] & 1);
+	Serial.println();
+	delay(30);
+}
+
 // The lines idle high only when the GBA sits in multiplayer mode. Refuse to
 // pull anything low otherwise (another ROM may be driving them).
 static bool idleHigh(uint32_t ms) {
@@ -86,6 +136,10 @@ void loop() {
 		Serial.printf("linhas nao estao em repouso (SC=%d SD=%d SI=%d): abra o gba-link-mp\n", rd(SC), rd(SD), rd(SI));
 		return;
 	}
+	Serial.println("tracing"); Serial.flush(); delay(50);
+	for (int b = 0; b < 4; b++)
+		for (int si : {34, 36})
+			for (int k = 0; k < 3; k++) trace(0xBA00 | b, b, si);
 	for (int target = 0; target < 4; target++) {
 		// the ROM may be at any rate: send the switch command at all of them
 		for (int cur = 0; cur < 4; cur++)
