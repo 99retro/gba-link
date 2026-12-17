@@ -1,6 +1,6 @@
 {
   "name": "GBA Link",
-  "version": "0.2.5",
+  "version": "0.3.0",
   "new_install_prompt_erase": true,
   "builds": [
     {

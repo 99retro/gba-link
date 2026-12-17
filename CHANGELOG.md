@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 — 2026-12-17
+
+- **Achievement notice on the GBA's screen** (kernel agent v5, `gba-link-kernel-1.03-v5-experimental.bin`): a box at the top with the achievement's title and points, for four seconds, drawn with four sprites (OAM 124-127, OBJ palette 15, the last tiles of OBJ VRAM). The agent puts them back every frame after the game's own OAM update; the game's sprites, palette and tiles are put back afterwards. With agent v4 the screen flashes instead.
+- `/api/diag/flash` shows a test notice.
+
 ## 0.2.5 — 2026-12-17
 
 - `/api/diag/flash`: the unlock flash on demand, to check it on a game.

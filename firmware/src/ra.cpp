@@ -21,6 +21,7 @@
 #include "played.h"
 #include "link.h"
 #include "ra.h"
+#include "notice_art.h"
 #include "rc_client.h"
 #include "rc_consoles.h"
 
@@ -28,6 +29,7 @@ extern const char *const LINK_VERSION;
 void logf(const char *fmt, ...);
 
 // RetroAchievements' view of GBA memory: IWRAM, then EWRAM, then save RAM.
+static String notice_line1, notice_line2;  // set with want_flash
 static volatile bool want_flash;  // set in the unlock event, served from ra_task (the link is busy in there)
 static const uint32_t RA_SIZE = 0x58000;
 static const uint32_t MAX_WORDS = 1024;                 // 2 kB a frame: about two frames a second
@@ -252,6 +254,8 @@ static void on_event(const rc_client_event_t *event, rc_client_t *) {
             xSemaphoreGive(state_lock);
             logf("ra: UNLOCKED %s: %s (%u)", a->title, a->description, (unsigned)a->points);
             list_stale = true;
+            notice_line1 = a->title;
+            notice_line2 = String("+") + a->points + " " + a->description;
             want_flash = true;
             break;
         }
@@ -401,8 +405,85 @@ static void presence() {  // the game's line of what goes on, every few seconds
 
 // ---------------------------------------------------------------- task
 
-// An unlock on the GBA's own screen: three white flashes through the blend registers (agent v4).
+
+static std::string latin1(const String &s) {  // the font is Latin-1; anything else becomes '?'
+    std::string out;
+    for (size_t i = 0; i < s.length(); i++) {
+        uint8_t c = s[i];
+        if (c < 0x80) out += (char)c;
+        else if ((c & 0xE0) == 0xC0 && i + 1 < s.length()) {
+            uint32_t u = (c & 0x1F) << 6 | (s[i + 1] & 0x3F);
+            out += u < 0x100 ? (char)u : '?';
+            i++;
+        } else {
+            out += '?';
+            while (i + 1 < s.length() && (s[i + 1] & 0xC0) == 0x80) i++;
+        }
+    }
+    return out;
+}
+
+// Pieces of 256 bytes, the link held for each: RetroAchievements reads in between.
+static bool notice_io(uint32_t address, uint8_t *data, int len, bool write) {
+    for (int at = 0; at < len; at += 256) {
+        xSemaphoreTake(link_lock, portMAX_DELAY);
+        bool ok = link_hello() && (write ? link_write(address + at, data + at, min(256, len - at))
+                                          : link_read(address + at, data + at, min(256, len - at)));
+        xSemaphoreGive(link_lock);
+        if (!ok) return false;
+    }
+    return true;
+}
+
+// Page 7 stands for video memory (agent v5): OBJ VRAM 0x06010000 at 0x04008000, OAM at 0x04004000,
+// palettes at 0x04004400.
+#define P7_VRAM(a) (0x04000000u + 0x8000u + ((a) - 0x06010000u))
+
+// The box at the top of the GBA's screen (agent v5): the game's tiles, OAM, palette and DISPSTAT
+// kept and put back after.
+static bool notice_show(const String &l1, const String &l2) {
+    uint8_t dispcnt[2], stat[2], old_oam[32], old_pal[32], vram[0x600], art[0x600], tiles[1024];
+    uint16_t pal[16], oam[16];
+    if (!notice_io(0x04000000, dispcnt, 2, false) || !notice_io(0x04000004, stat, 2, false) ||
+        !notice_io(0x040043E0, old_oam, 32, false) || !notice_io(0x040047E0, old_pal, 32, false) ||
+        !notice_io(P7_VRAM(NOTICE_TILES), vram, sizeof vram, false))
+        return false;
+    bool map_1d = dispcnt[0] & 0x40;
+    memset(tiles, 0, sizeof tiles);
+    notice_art(latin1(l1).c_str(), latin1(l2).c_str(), tiles, pal);
+    notice_oam(map_1d, (const uint16_t *)old_oam, oam);
+    memcpy(art, vram, sizeof art);
+    for (int i = 0; i < 1024; i++) art[notice_tile_at(map_1d, i)] = tiles[i];
+    static const uint8_t magic[4] = {0x49, 0x54, 0x4F, 0x4E}, off[4] = {0, 0, 0, 0};
+    uint8_t line[2] = {(uint8_t)(stat[0] | 0x20), NOTICE_LINE};
+    bool ok = notice_io(P7_VRAM(NOTICE_TILES), art, sizeof art, true) &&
+              notice_io(P7_VRAM(NOTICE_PAL), (uint8_t *)pal, 32, true) &&
+              notice_io(P7_VRAM(NOTICE_OAM), (uint8_t *)oam, 32, true);
+    if (ok) {
+        xSemaphoreTake(link_lock, portMAX_DELAY);
+        ok = link_hello() && link_poke(0x04000004, line, 2) && link_write(P7_VRAM(NOTICE_FLAG), magic, 4);
+        xSemaphoreGive(link_lock);
+    }
+    if (ok) delay(4000);
+    // Back: the game's own OAM and palette through the blocks, a few frames, then off.
+    notice_io(P7_VRAM(NOTICE_PAL), old_pal, 32, true);
+    notice_io(P7_VRAM(NOTICE_OAM), old_oam, 32, true);
+    delay(100);
+    xSemaphoreTake(link_lock, portMAX_DELAY);
+    bool back = link_hello() && link_write(P7_VRAM(NOTICE_FLAG), off, 4) && link_poke(0x04000004, stat, 2);
+    xSemaphoreGive(link_lock);
+    back = notice_io(P7_VRAM(NOTICE_TILES), vram, sizeof vram, true) && back;
+    logf("gba: notice %s%s", ok ? "shown" : "failed", back ? "" : ", NOT all put back");
+    return ok;
+}
+
+// An unlock on the GBA's own screen: the box (agent v5), or three white flashes through the blend
+// registers (v4).
 static void flash_screen() {
+    if (gba_agent() >= 5) {
+        notice_show(notice_line1, notice_line2);
+        return;
+    }
     if (gba_agent() < 4) return;
     static const uint8_t bright[2] = {0xBF, 0x00}, full[1] = {16}, none[1] = {0};
     uint8_t saved[2];
@@ -653,7 +734,11 @@ bool gba_write(uint32_t address, const uint8_t *data, int len) {
     return false;
 }
 
-void gba_flash() { want_flash = true; }
+void gba_flash() {
+    notice_line1 = "Conquista!";
+    notice_line2 = "+10 GBA Link";
+    want_flash = true;
+}
 
 String gba_write_trace(uint32_t address, uint8_t b) {
     xSemaphoreTake(link_lock, portMAX_DELAY);

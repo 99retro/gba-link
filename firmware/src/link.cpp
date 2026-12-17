@@ -10,6 +10,7 @@ static const uint32_t BAUD = 115200;
 #define MAGIC_V2 0x4C02
 #define MAGIC_V3 0x4C03
 #define MAGIC_V4 0x4C04
+#define MAGIC_V5 0x4C05
 #define READ(offset) (((offset) >> 1) & 0x7FFF)
 #define SETPAGE(page) (0x8000 | (page))
 #define STATUS_MAGIC 0xC000
@@ -91,7 +92,7 @@ bool link_hello() {
     if (!idle()) return false;
     xfer(STATUS_MAGIC);
     int magic = xfer(STATUS_MAGIC);
-    version = magic == MAGIC_V4 ? 4 : magic == MAGIC_V3 ? 3 : magic == MAGIC_V2 ? 2 : 0;
+    version = magic == MAGIC_V5 ? 5 : magic == MAGIC_V4 ? 4 : magic == MAGIC_V3 ? 3 : magic == MAGIC_V2 ? 2 : 0;
     return version != 0;
 }
 
@@ -197,7 +198,7 @@ static bool write_once(int page, uint16_t offset, const uint8_t *data, int n) {
 String link_write_trace(uint32_t address, uint8_t b) {
     int page = link_page(address);
     uint16_t offset = address & 0xFFFF;
-    if (page < 0 || page > 5 || !idle()) return "refused";
+    if (page < 0 || page == 6 || !idle()) return "refused";
     uint16_t sent[] = {(uint16_t)SETPAGE(page), (uint16_t)ADDR_HI(offset), (uint16_t)ADDR_LO(offset), ARM, (uint16_t)DATA(offset, b), STATUS_MAGIC, STATUS_MAGIC};
     String out;
     for (uint16_t w : sent) {
@@ -212,7 +213,7 @@ bool link_write(uint32_t address, const uint8_t *data, int len) {
     if (version < 4) return false;  // v3 put a byte served late one place off (Castlevania, 17/12)
     while (len > 0) {
         int page = link_page(address);
-        if (page < 0 || page > 5) return false;  // the agent refuses ROM and I/O
+        if (page < 0 || page == 6) return false;  // ROM: no; on page 7 the agent says what it takes
         uint16_t offset = address & 0xFFFF;
         int n = min(min(len, WRITE_RUN), (int)(0x10000 - offset));
         // Read back what landed: the even range around it.
