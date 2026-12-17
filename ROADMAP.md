@@ -25,6 +25,15 @@ What's done is in [CHANGELOG.md](CHANGELOG.md). What's next, roughly in order:
 - [ ] Kernel releases on 99retro/omega-de-kernel itself, and the agent's mGBA test in CI.
 - [ ] Host tests for the save layout conversion and the library parser.
 
+## What the sibling Links have (SAROO, SC64, PS1) and GBA Link does not yet
+- [x] Status LED on the board (0.3.2): gold blinking after an unlock, green with a game, blue while the Wi-Fi setup network is up.
+- [ ] A password for the web page and its API (SC64 Link).
+- [ ] The badge in the box on the GBA's screen (PS1/SAROO draw it in 16 colours).
+- [ ] Cheats per game (SAROO: Action Replay codes): GBA codes written through the agent each frame.
+- [ ] The cartridge's clock from NTP (the Omega DE has an RTC; needs a write path to its GPIO port, which the agent refuses today).
+- [ ] What the game is: Wikipedia summary and picture on the game's sheet (SAROO).
+- [ ] The Link's own screens in the EZ-Flash menu (SAROO/SC64 have a menu of their own).
+
 ## Hardware
 - [ ] A small PCB with the link plug and the ESP32-S3 module, instead of a DevKit and a cut cable.
 - [ ] Power from the link port (only 3.3 V, little current: probably not enough for Wi-Fi).

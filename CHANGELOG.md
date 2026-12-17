@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2 — 2026-12-17
+
+- **Status LED** on the ESP32-S3 board, as on SC64 Link: gold blinking for eight seconds after an unlock, green while a game's agent answers, blue blinking while the Wi-Fi setup network is up, dim white otherwise.
+
 ## 0.3.1 — 2026-12-17
 
 - **Achievement notice, agent v6** (`gba-link-kernel-1.03-v6-experimental.bin`): with v5 the box lasted a single frame on Castlevania, which streams its sprites into the same VRAM and owns the VCount interrupt. The box now waits at the end of EWRAM (0x0203F800, only when the game leaves that zeroed) and the agent draws it again at each serial interrupt while the ESP pings, for four seconds; then the game's tiles, palette and OAM go back the same way and that memory is zeroed. Agent v5 now gets the white flash.

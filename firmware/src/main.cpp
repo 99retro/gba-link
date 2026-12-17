@@ -383,6 +383,27 @@ void setup() {
     xTaskCreatePinnedToCore(net_task, "net", 16384, nullptr, 1, nullptr, 0);
 }
 
+// The board's RGB LED (as on SC64 Link): gold blinking after an unlock, blue blinking while the
+// Wi-Fi setup network is up, green with a game the agent answers in, dim white otherwise.
+#ifndef LED_PIN
+#define LED_PIN 48  // ESP32-S3 DevKitC-1 (38 on some clones)
+#endif
+static uint32_t led_unlocks = UINT32_MAX, led_gold_until;
+static bool led_game;
+static void led_tick() {
+    static uint32_t next, shown = UINT32_MAX;
+    if ((int32_t)(millis() - next) < 0) return;
+    next = millis() + 100;
+    bool blink = (millis() / 400) & 1;
+    uint32_t colour = 0x060608;  // 0xRRGGBB
+    if ((int32_t)(led_gold_until - millis()) > 0) colour = blink ? 0x302000 : 0x080500;
+    else if (provisioning) colour = blink ? 0x000018 : 0;
+    else if (led_game) colour = 0x001000;
+    if (colour == shown) return;
+    shown = colour;
+    rgbLedWrite(LED_PIN, colour >> 16, (colour >> 8) & 0xFF, colour & 0xFF);
+}
+
 void loop() {
     web.handleClient();
     ArduinoOTA.handle();
@@ -396,10 +417,14 @@ void loop() {
         tick = millis();
         RaState ra = ra_state();
         played_tick(ra.game.length() > 0);
+        led_game = ra_present_key().length() > 0;
+        if (led_unlocks != UINT32_MAX && ra.unlocks != led_unlocks) led_gold_until = millis() + 8000;
+        led_unlocks = ra.unlocks;
         mqtt_loop(link_state_json(FW_VERSION, ra_present_key().length() > 0, WiFi.localIP().toString(), provisioning ? String("null") : String((int)WiFi.RSSI()),
                                   ESP.getFreeHeap() / 1024, ra_present_key(), ra_state_json(ra)));
         if (mqtt_restart_requested()) link_restart("asked over MQTT");
         if (mqtt_save_requested()) saves_now();
     }
+    led_tick();
     delay(2);
 }
