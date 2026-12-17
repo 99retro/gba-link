@@ -446,14 +446,17 @@ static bool notice_io(uint32_t address, uint8_t *data, int len, bool write) {
 // Keeps the link busy for ms: the agent draws the box again at each word (agent v6), so a word
 // every ~0.5 ms (a few lines of the screen) lets no game update keep the box away for long. The
 // link is held throughout; a yield every 10 ms keeps the watchdog and Wi-Fi fed.
-static void notice_ping(uint32_t ms) {
+// flag: written first, with the link already held, so that no frame passes between the box
+// turning on and the pings (it blinked there).
+static bool notice_ping(uint32_t ms, const uint8_t *flag = nullptr) {
     xSemaphoreTake(link_lock, portMAX_DELAY);
-    link_hello();
-    for (uint32_t t0 = millis(), y = t0; millis() - t0 < ms;) {
+    bool ok = link_hello() && (!flag || link_write(NOTICE_FLAG, flag, 4));
+    for (uint32_t t0 = millis(), y = t0; ok && millis() - t0 < ms;) {
         link_ping();
         if (millis() - y >= 10) y = millis(), vTaskDelay(1);
     }
     xSemaphoreGive(link_lock);
+    return ok;
 }
 
 // The box at the top of the GBA's screen (agent v6), staged at the end of EWRAM. Only if the game
@@ -533,9 +536,7 @@ static bool notice_show(const String &l1, const String &l2, const uint8_t *badge
     memcpy(stage + (NOTICE_PAL - NOTICE_STAGE), pal, 32);
     memcpy(stage + (NOTICE_OAM - NOTICE_STAGE), oam, 32);
     static const uint8_t magic[4] = {0x49, 0x54, 0x4F, 0x4E};
-    bool ok = notice_io(NOTICE_STAGE, stage, NOTICE_FLAG - NOTICE_STAGE, true) &&
-              notice_io(NOTICE_FLAG, (uint8_t *)magic, 4, true);
-    if (ok) notice_ping(4000);
+    bool ok = notice_io(NOTICE_STAGE, stage, NOTICE_FLAG - NOTICE_STAGE, true) && notice_ping(4000, magic);
     // Out in one step: the flag's first byte is one word on the link, so the agent stops at once and
     // the game's next OAM update takes the box away whole (moving the four sprites byte by byte
     // showed them torn for a frame). Then the game's tiles, palette and OAM go back through the
