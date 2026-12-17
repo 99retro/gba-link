@@ -112,11 +112,10 @@
 "fw-q": "Install the new firmware? The Link restarts into it when no game is running.",
 "fw-asked": "Asked",
 "wf-net": "Network",
-"wf-scan": "Look",
+"wf-scan": "Refresh",
 "wf-join": "Join",
 "wf-setup": "No network yet: the Link is its own access point, GBA-Link.",
 "wf-on": "%s · %s · %s dBm",
-"wf-found": "%s networks",
 "wf-q": "Join this network? The Link restarts.",
 "set-title": "Settings",
 "set-tz": "Time zone (POSIX)",
@@ -141,5 +140,10 @@
 "ok": "OK",
 "cancel": "Cancel",
 "ask-title": "Sure?",
+"wf-note": "Pick a network to join it. The Link only sees 2.4 GHz networks, and restarts to join.",
+"wf-looking": "Looking for networks…",
+"wf-other": "Other network…",
+"wf-current": "connected",
+"wf-none": "No network found.",
 "server": []
 }

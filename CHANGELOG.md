@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1 — 2026-12-17
+
+- **Wi-Fi in the Online tab, first**, above Discord: the network the Link is on with its signal, and the networks around as a list (strongest first, one row per name, signal bars, a lock on the ones with a password), looked up as the tab opens. A click on one opens its password and Join right under it; "Other network…" is for a hidden one.
+
 ## 0.4.0 — 2026-12-17
 
 - **14 languages**, the same as SAROO Link's: Português, English, Español, Français, Deutsch, Italiano, Polski, Română, Svenska, Ελληνικά, Русский, 日本語, 简体中文 and 繁體中文, on the Link's page, the site and the microSD manager. Chinese for Taiwan, Hong Kong and Macau browsers opens in 繁體中文.
