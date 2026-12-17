@@ -15,7 +15,7 @@ What's done is in [CHANGELOG.md](CHANGELOG.md). What's next, roughly in order:
 
 ## Software
 - [x] Unlock flash with agent v4 seen on the cartridge (17/12).
-- [ ] Flash agent v6 and see the achievement box on the cartridge (tested in mGBA, 1D and 2D OBJ mapping, with the game trashing OBJ VRAM every frame). v5 lasted one frame on Castlevania: the game streams sprites into the VRAM that held the box. Games that use the end of EWRAM get the white flash instead. Later: a wider box or scrolling for long descriptions, the badge.
+- [x] Agent v6's achievement box seen on the cartridge (17/12, Castlevania) (tested in mGBA, 1D and 2D OBJ mapping, with the game trashing OBJ VRAM every frame). v5 lasted one frame on Castlevania: the game streams sprites into the VRAM that held the box. Games that use the end of EWRAM get the white flash instead. Later: a wider box or scrolling for long descriptions, the badge.
 - [ ] Hardcore mode: needs reading every frame (agent pushes a snapshot each VBlank).
 - [ ] GBA Link's own Discord application and Google app name (it shares SAROO Link's today).
 - [x] ROM management on the microSD from the site (0.2.1).

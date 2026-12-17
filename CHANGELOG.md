@@ -3,6 +3,7 @@
 ## 0.3.2 — 2026-12-17
 
 - **Status LED** on the ESP32-S3 board, as on SC64 Link: gold blinking for eight seconds after an unlock, green while a game's agent answers, blue blinking while the Wi-Fi setup network is up, dim white otherwise.
+- **Achievement box checked on the cartridge** (agent v6, Castlevania): shown for four seconds; it now slides up off the screen and its sprites are hidden before the game's tiles go back (before, the box broke up while they were put back). Each piece written to the GBA is tried three times.
 
 ## 0.3.1 — 2026-12-17
 

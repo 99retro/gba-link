@@ -426,10 +426,13 @@ static std::string latin1(const String &s) {  // the font is Latin-1; anything e
 // Pieces of 256 bytes, the link held for each: RetroAchievements reads in between.
 static bool notice_io(uint32_t address, uint8_t *data, int len, bool write) {
     for (int at = 0; at < len; at += 256) {
-        xSemaphoreTake(link_lock, portMAX_DELAY);
-        bool ok = link_hello() && (write ? link_write(address + at, data + at, min(256, len - at))
-                                          : link_read(address + at, data + at, min(256, len - at)));
-        xSemaphoreGive(link_lock);
+        bool ok = false;
+        for (int tries = 0; !ok && tries < 3; tries++) {  // a game busy for a moment: once more
+            xSemaphoreTake(link_lock, portMAX_DELAY);
+            ok = link_hello() && (write ? link_write(address + at, data + at, min(256, len - at))
+                                        : link_read(address + at, data + at, min(256, len - at)));
+            xSemaphoreGive(link_lock);
+        }
         if (!ok) return false;
     }
     return true;
@@ -476,11 +479,20 @@ static bool notice_show(const String &l1, const String &l2) {
     bool ok = notice_io(NOTICE_STAGE, stage, NOTICE_FLAG - NOTICE_STAGE, true) &&
               notice_io(NOTICE_FLAG, (uint8_t *)magic, 4, true);
     if (ok) notice_ping(4000);
+    // Out: the box slides up off the screen and its sprites are hidden, so that putting the game's
+    // tiles back (seconds over the link) never shows half a box.
+    for (int y = 0; ok && y >= -20; y -= 4) {
+        for (int k = 0; k < 4; k++) oam[k * 4] = (oam[k * 4] & 0xFF00) | (y & 0xFF);
+        if (y == -20)
+            for (int k = 0; k < 4; k++) oam[k * 4] = 0x0200;  // hidden
+        notice_io(NOTICE_OAM, (uint8_t *)oam, 32, true);
+        notice_ping(40);
+    }
     // Back: the game's own tiles, palette and OAM through the stage for a moment, then all zero.
     memcpy(stage, old, 1024);
     memcpy(stage + (NOTICE_PAL - NOTICE_STAGE), old_pal, 32);
-    memcpy(stage + (NOTICE_OAM - NOTICE_STAGE), old_oam, 32);
-    bool back = notice_io(NOTICE_STAGE, stage, NOTICE_FLAG - NOTICE_STAGE, true);
+    bool back = notice_io(NOTICE_STAGE, stage, NOTICE_OAM - NOTICE_STAGE, true) &&
+                notice_io(NOTICE_OAM, old_oam, 32, true);
     notice_ping(200);
     memset(stage, 0, sizeof stage);
     back = notice_io(NOTICE_FLAG, stage, 4, true) && notice_io(NOTICE_STAGE, stage, sizeof stage, true) && back;
